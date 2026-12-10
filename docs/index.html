@@ -14,12 +14,26 @@
   #stage { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
   #frame { position: relative; width: 390px; height: 844px; transform-origin: top center; border-radius: 44px; overflow: hidden; background: #F6F4EC;
            box-shadow: 0 0 0 10px #1C2010, 0 0 0 11px #3A3E2C, 0 30px 80px rgba(28,32,16,0.35); }
-  #holder { position: relative; }
-  #caption { font-size: 13px; color: #4C5040; text-align: center; max-width: 520px; line-height: 1.5; padding: 0 16px; }
+  #holder {
+    position: relative;
+    display: flex;
+    justify-content: center;
+}
+
+#holder > #frame {
+    flex-shrink: 0;
+}
+  #caption { margin: 0; font-size: 13px;color: #4C5040; text-align: center; max-width: 520px; line-height: 1.5; padding: 0 16px; }
   #caption button { font: inherit; font-weight: 700; color: #3D4B17; background: none; border: 0; padding: 4px; cursor: pointer; text-decoration: underline; }
   body.phone #frame { border-radius: 0; box-shadow: none; }
   body.phone #caption { display: none; }
   body.phone { background: #F6F4EC; }
+  #caption {
+    width: 100%;
+    margin: 0 auto;
+    text-align: center;
+    align-self: center;
+}
 </style>
 </head>
 <body>
@@ -523,7 +537,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
     var phone = window.innerWidth < 600;
     document.body.classList.toggle('phone', phone);
     var frame = document.getElementById('frame'), holder = document.getElementById('holder');
-    var s = phone ? Math.min(window.innerWidth / 390, window.innerHeight / 844) : Math.min(1, (window.innerHeight - 90) / 844);
+    var s = phone ? Math.min(window.innerWidth / 390, window.innerHeight / 844) : Math.min(1, (window.innerHeight - 150) / 844, (window.innerWidth - 40) / 390);
     frame.style.transform = 'scale(' + s + ')';
     holder.style.width = (390 * s) + 'px';
     holder.style.height = (844 * s) + 'px';
