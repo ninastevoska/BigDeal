@@ -4,6 +4,14 @@
 
 BigDeal povezuje lokalne ponudnike s kupci, ki želijo na enem mestu odkrivati aktualne akcije, popuste in ugodne izdelke v svoji bližini. Ponudnikom omogoča večjo prepoznavnost in zmanjševanje količine neprodanih izdelkov, kupcem pa enostavno iskanje ponudb ter rezervacijo izdelkov za osebni prevzem.
 
+## Interaktivni prototip
+
+Aktualni interaktivni prototip BigDeal UX 2.0 prikazuje načrtovano uporabniško izkušnjo, navigacijo ter ključne uporabniške in poslovne funkcionalnosti aplikacije.
+
+**[Odpri interaktivni prototip BigDeal](https://ninastevoska.github.io/BigDeal/)**
+
+Prototip uporablja demonstracijske podatke in predstavlja osnovo za nadaljnji razvoj mobilne aplikacije.
+
 ## Tehnologije
 
 - **Mobilna aplikacija:** React Native, Expo, TypeScript, Expo Router
@@ -15,10 +23,12 @@ BigDeal povezuje lokalne ponudnike s kupci, ki želijo na enem mestu odkrivati a
 
 ```text
 BigDeal/
-├── mobile/          
-├── backend/         
-├── dokumentacija/   
-├── scripts/         
+├── mobile/           
+├── supabase/         # Konfiguracija in SQL migracije
+├── docs/             # Interaktivni prototip (GitHub Pages)
+├── dokumentacija/    
+├── scripts/          # Pomožne razvojne skripte
+├── package.json
 └── README.md
 ```
 
