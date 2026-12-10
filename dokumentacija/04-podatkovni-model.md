@@ -438,8 +438,8 @@ erDiagram
     business_locations ||--o{ business_opening_hours : "ima odpiralne čase"
     profiles ||--o| platform_admins : "lahko administrira"
 
-    classDef identity fill:#DBEAFE,stroke:#6489BD,color:#1E3A5F,stroke-width:1.5px
-    classDef business fill:#E7EFD8,stroke:#80955B,color:#344525,stroke-width:1.5px
+    classDef identity fill:#DBEAFE,stroke:#6489BD,color:#1E3A5F,stroke-width:2px
+    classDef business fill:#E7EFD8,stroke:#80955B,color:#344525,stroke-width:2px
 
     class auth_users,profiles,business_members,business_invitations,platform_admins identity
     class businesses,business_locations,business_opening_hours business
@@ -469,8 +469,8 @@ erDiagram
     pickup_slots ||--o{ reservations : "določa prevzem"
     reservations ||--o| reservation_tokens : "ima prevzemni žeton"
 
-    classDef identity fill:#DBEAFE,stroke:#6489BD,color:#1E3A5F,stroke-width:1.5px
-    classDef business fill:#E7EFD8,stroke:#80955B,color:#344525,stroke-width:1.5px
+    classDef identity fill:#DBEAFE,stroke:#6489BD,color:#1E3A5F,stroke-width:2px
+    classDef business fill:#E7EFD8,stroke:#80955B,color:#344525,stroke-width:2px
 
     class profiles,reservation_tokens identity
     class business_locations,categories,offers,offer_inventory,pickup_slots,reservations business
@@ -507,9 +507,9 @@ erDiagram
     businesses |o--o{ audit_logs : "ima zgodovino"
     business_locations |o--o{ audit_logs : "beleži dejavnosti"
 
-    classDef identity fill:#DBEAFE,stroke:#6489BD,color:#1E3A5F,stroke-width:1.5px
-    classDef business fill:#E7EFD8,stroke:#80955B,color:#344525,stroke-width:1.5px
-    classDef support fill:#FEF0D5,stroke:#C49A50,color:#624619,stroke-width:1.5px
+    classDef identity fill:#DBEAFE,stroke:#6489BD,color:#1E3A5F,stroke-width:2px
+    classDef business fill:#E7EFD8,stroke:#80955B,color:#344525,stroke-width:2px
+    classDef support fill:#FEF0D5,stroke:#C49A50,color:#624619,stroke-width:2px
 
     class profiles identity
     class offers,businesses,categories,business_locations business
