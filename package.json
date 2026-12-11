@@ -1,0 +1,26 @@
+{
+  "name": "bigdeal",
+  "version": "1.0.0",
+  "description": "BigDeal - development tooling",
+  "scripts": {
+    "supabase:start": "supabase start",
+    "supabase:stop": "supabase stop",
+    "supabase:status": "supabase status",
+    "supabase:reset": "supabase db reset"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ninastevoska/BigDeal.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/ninastevoska/BigDeal/issues"
+  },
+  "homepage": "https://github.com/ninastevoska/BigDeal#readme",
+  "devDependencies": {
+    "supabase": "3.6.0"
+  },
+  "private": true
+}

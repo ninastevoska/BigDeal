@@ -2,28 +2,79 @@
 
 ## 1. Pregled arhitekture
 
-BigDeal temelji na arhitekturi odjemalec–strežnik, ki ločuje mobilno aplikacijo, zaledni sistem in podatkovno bazo.
+BigDeal temelji na arhitekturi odjemalec–strežnik, pri čemer mobilna aplikacija uporablja platformo Supabase kot zaledni sistem (Backend as a Service – BaaS).
 
-Mobilna aplikacija omogoča uporabniško interakcijo, prikaz ponudb, ustvarjanje rezervacij in upravljanje ponudnikovih funkcionalnosti. Zaledni sistem bo skrbel za poslovno logiko, preverjanje podatkov, avtorizacijo in komunikacijo s podatkovno bazo.
+Mobilna aplikacija omogoča uporabniško interakcijo, odkrivanje ponudb, ustvarjanje rezervacij in dostop do poslovnih funkcionalnosti.
+
+Supabase zagotavlja podatkovno bazo, avtentikacijo, nadzor dostopa do podatkov, shranjevanje datotek in izvajanje zaledne poslovne logike.
 
 Arhitektura je zasnovana modularno, tako da omogoča neodvisen razvoj posameznih funkcionalnosti in postopno nadgrajevanje sistema.
 
 ## 2. Arhitekturni diagram
 
-![Arhitekturni diagram BigDeal](diagrami/arhitekturni-diagram.png)
+```mermaid
+flowchart TB
+    subgraph CLIENT["Odjemalci"]
+        USER["Kupci in ponudniki"]
+        MOBILE["Mobilna aplikacija<br/>React Native + Expo + TypeScript"]
+        PROTOTYPE["Interaktivni UX prototip<br/>HTML + CSS + JavaScript"]
 
-Diagram prikazuje povezave med naslednjimi komponentami:
+        USER --> MOBILE
+    end
 
-- **Mobilna aplikacija:** React Native, Expo in TypeScript.
-- **Zaledni sistem:** Spring Boot REST API v programskem jeziku Java.
-- **Podatkovna baza:** PostgreSQL.
-- **Avtentikacija:** Spring Security in JWT.
-- **Zemljevidi in lokacija:** React Native Maps in Expo Location.
-- **QR-kode:** generiranje QR-kod in skeniranje z Expo Camera.
-- **Fotografije:** Azure Blob Storage.
-- **Obvestila:** Expo Notifications.
+    subgraph BACKEND["Supabase - zaledni sistem"]
+        AUTH["Supabase Auth<br/>Avtentikacija"]
+        API["Data API<br/>Dostop do podatkov"]
+        STORAGE["Supabase Storage<br/>Fotografije"]
+        RPC["PostgreSQL Functions<br/>Poslovna logika"]
+        DB["PostgreSQL + PostGIS<br/>Podatkovna baza in RLS"]
+        EDGE["Edge Functions<br/>Zunanje integracije"]
+        CRON["Supabase Cron<br/>Casovna avtomatizacija"]
 
-Mobilna aplikacija bo z zalednim sistemom komunicirala prek protokola HTTPS in REST API-ja. Dostop do podatkovne baze bo potekal izključno prek zalednega sistema.
+        API --> RPC
+        API --> DB
+        RPC --> DB
+        CRON --> EDGE
+        CRON --> RPC
+        EDGE --> DB
+    end
+
+    MOBILE -->|"HTTPS"| AUTH
+    MOBILE -->|"HTTPS / Supabase SDK"| API
+    MOBILE --> STORAGE
+
+    subgraph EXTERNAL["Zunanje storitve"]
+        MAPS["Zemljevidi in navigacija"]
+        PUSH["Expo Push Service"]
+        EMAIL["E-postna obvestila"]
+    end
+
+    MOBILE --> MAPS
+    EDGE --> PUSH
+    EDGE --> EMAIL
+
+    PROTOTYPE -.->|"Demonstracijski podatki"| MOCK["Lokalni testni podatki"]
+
+    classDef client fill:#DBEAFE,stroke:#6489BD,color:#1E3A5F
+    classDef backend fill:#DDF2E3,stroke:#57956C,color:#244D32
+    classDef external fill:#FEF0D5,stroke:#C49A50,color:#624619
+    classDef demo fill:#F1F1F1,stroke:#999999,color:#333333
+
+    class USER,MOBILE client
+    class AUTH,API,STORAGE,RPC,DB,EDGE,CRON backend
+    class MAPS,PUSH,EMAIL external
+    class PROTOTYPE,MOCK demo
+```
+
+Diagram prikazuje načrtovano arhitekturo aplikacije BigDeal.
+
+Mobilna aplikacija bo s storitvami Supabase komunicirala prek protokola HTTPS in knjižnice Supabase SDK.
+
+Dostop do podatkov bo nadzorovan s politikami Row Level Security (RLS). Kritične poslovne operacije bodo izvedene prek nadzorovanih zalednih funkcij.
+
+Interaktivni prototip je ločen od dejanskega sistema in uporablja demonstracijske podatke.
+
+Edge Functions, časovna avtomatizacija in zunanje integracije se bodo vključevale postopoma glede na potrebe posameznih funkcionalnosti.
 
 ## 3. Tehnološki sklad
 
@@ -35,31 +86,51 @@ Mobilna aplikacija uporablja naslednje tehnologije:
 - **Expo:** razvojno okolje in dostop do funkcionalnosti naprav.
 - **TypeScript:** tipizacija podatkov in programske logike.
 - **Expo Router:** navigacija med zasloni.
-- **React Native Maps in Expo Location:** prikaz lokacij ponudnikov in geolokacijske funkcionalnosti.
+
+Za dodatne funkcionalnosti so predvidene:
+
+- **React Native Maps in Expo Location:** zemljevidi in geolokacijske funkcionalnosti.
 - **Expo Camera:** skeniranje QR-kod.
-- **react-native-qrcode-svg:** generiranje QR-kod rezervacij.
+- **react-native-qrcode-svg:** generiranje grafičnega prikaza QR-kod.
+- **Supabase SDK:** komunikacija z zalednim sistemom.
 
 Mobilna aplikacija se razvija v mapi `mobile/`.
 
 ### 3.2 Zaledni sistem
 
-Predviden zaledni sistem uporablja:
+Za zaledni sistem uporabljamo platformo Supabase.
 
-- **Java 21:** programski jezik.
-- **Spring Boot:** razvoj zalednega sistema.
-- **Spring Web:** implementacija REST API-ja.
-- **Spring Data JPA / Hibernate:** dostop do podatkovne baze.
-- **Spring Security in JWT:** avtentikacija in avtorizacija uporabnikov.
+Predvidene komponente vključujejo:
 
-Zaledni sistem bo odgovoren za preverjanje poslovnih pravil, ustvarjanje rezervacij, upravljanje zaloge ter varno potrjevanje prevzemov.
+- **Supabase Auth:** registracija, prijava in upravljanje uporabniških sej.
+- **Supabase Data API:** nadzorovan dostop do podatkov.
+- **Row Level Security (RLS):** omejevanje dostopa do podatkov na ravni posameznih zapisov.
+- **PostgreSQL Functions (RPC):** izvajanje poslovnih operacij.
+- **Supabase Storage:** shranjevanje fotografij in drugih datotek.
+- **Supabase Edge Functions:** dodatna poslovna logika in zunanje integracije.
+- **Supabase Cron:** izvajanje časovno načrtovanih operacij.
 
-Koda zalednega sistema bo shranjena v mapi `backend/`.
+Zaledni sistem bo odgovoren za preverjanje poslovnih pravil, ustvarjanje rezervacij, upravljanje zaloge, preverjanje pooblastil in varno potrjevanje prevzemov.
+
+Konfiguracija zalednega sistema in SQL migracije se hranijo v mapi `supabase/`.
 
 ### 3.3 Podatkovna baza
 
-Za trajno shranjevanje podatkov je predvidena relacijska podatkovna baza **PostgreSQL**.
+Za trajno shranjevanje podatkov uporabljamo relacijsko podatkovno bazo PostgreSQL.
 
-Podatkovni model vključuje uporabnike, ponudnike, kategorije, ponudbe, termine prevzema, rezervacije, priljubljene ponudnike in obvestila.
+Osnovni podatkovni model sestavlja 21 lastnih tabel, ki pokrivajo:
+
+- Uporabniške profile.
+- Podjetja, poslovalnice in zaposlene.
+- Kategorije, ponudbe in zalogo.
+- Rezervacije, termine in prevzemne kode.
+- Shranjene ponudbe in personalizacijo.
+- Obvestila in nastavitve obveščanja.
+- Administracijo in sledljivost.
+
+Za geografske podatke in lokacijsko iskanje uporabljamo razširitev PostGIS.
+
+Podatkovno shemo upravljamo prek verzioniranih SQL migracij.
 
 Podrobnosti so opisane v dokumentu [Podatkovni model](04-podatkovni-model.md).
 
@@ -67,162 +138,22 @@ Podrobnosti so opisane v dokumentu [Podatkovni model](04-podatkovni-model.md).
 
 Za dodatne funkcionalnosti so predvidene:
 
-- **Azure Blob Storage:** shranjevanje fotografij ponudb.
-- **Expo Notifications in Expo Push Service:** pošiljanje potisnih obvestil.
-- **Zemljevidi in lokacijske storitve:** prikaz ponudnikov na zemljevidu in iskanje glede na lokacijo uporabnika.
+- **Expo Notifications in Expo Push Service:** potisna obvestila.
+- **E-poštna storitev:** pošiljanje uporabniških in poslovnih obvestil.
+- **Zemljevidi in lokacijske storitve:** prikaz poslovalnic, geokodiranje in navigacija.
 
-Konfiguracija zunanjih storitev bo določena ob njihovi implementaciji.
+Konkretni ponudniki in konfiguracija zunanjih storitev bodo določeni ob implementaciji pripadajočih funkcionalnosti.
 
-## 4. Organizacija mobilne aplikacije
+### 3.5 Razvojno okolje
 
-Mobilna aplikacija je organizirana po funkcionalnostih (*feature-based architecture*).
+Za razvoj zalednega sistema uporabljamo:
 
-Glavne mape:
+- Supabase CLI.
+- Docker Desktop.
+- Lokalno razvojno okolje Supabase.
+- Skupni oblačni projekt Supabase.
+- Git in GitHub.
 
-```text
-mobile/
-├── assets/
-│   └── images/
-├── src/
-│   ├── app/
-│   ├── features/
-│   │   ├── auth/
-│   │   ├── favorites/
-│   │   ├── offers/
-│   │   ├── provider/
-│   │   └── reservations/
-│   ├── shared/
-│   ├── models/
-│   ├── data/
-│   │   ├── mock/
-│   │   ├── repositories/
-│   │   └── mockStore.ts
-│   └── theme/
-├── package.json
-└── tsconfig.json
-```
+Lokalno okolje je namenjeno razvoju in testiranju, oblačno okolje pa skupni integraciji aplikacije.
 
-### 4.1 Navigacija – `src/app/`
-
-Mapa `app/` vsebuje navigacijske datoteke Expo Routerja.
-
-Navigacijske datoteke so namenjene povezovanju poti s pripadajočimi zasloni. Poslovna logika in kompleksnejši uporabniški vmesniki se ne implementirajo neposredno v navigacijskih datotekah.
-
-### 4.2 Funkcionalnosti – `src/features/`
-
-Vsaka večja funkcionalnost ima svojo mapo:
-
-- `auth/` – prijava, registracija in uporabniški profil.
-- `offers/` – pregled, iskanje, filtriranje in podrobnosti ponudb.
-- `reservations/` – ustvarjanje rezervacij, QR-kode in zgodovina.
-- `provider/` – ponudnikov začetni zaslon, upravljanje podjetja in ponudb.
-- `favorites/` – priljubljeni ponudniki.
-
-Posamezni zasloni bodo organizirani v ločenih mapah znotraj pripadajoče funkcionalnosti.
-
-Primer organizacije:
-
-```text
-features/
-└── offers/
-    ├── screens/
-    │   ├── OfferList/
-    │   │   ├── OfferListScreen.tsx
-    │   │   └── OfferFilters.tsx
-    │   └── OfferDetails/
-    │       └── OfferDetailsScreen.tsx
-    └── components/
-        └── OfferCard.tsx
-```
-
-Komponente, ki jih uporablja več zaslonov iste funkcionalnosti, se hranijo v mapi `components/` te funkcionalnosti.
-
-### 4.3 Skupne komponente – `src/shared/`
-
-Mapa `shared/` vsebuje ponovno uporabne komponente in funkcije, ki niso vezane na posamezno funkcionalnost.
-
-Primeri so gumbi, vnosna polja, indikatorji nalaganja in skupni React hooki.
-
-### 4.4 Podatkovni modeli – `src/models/`
-
-Mapa `models/` vsebuje TypeScript podatkovne modele, ki opredeljujejo strukturo podatkov v aplikaciji.
-
-Trenutno vključuje modele:
-
-- `User`
-- `Business`
-- `Category`
-- `Offer`
-- `PickupSlot`
-- `Reservation`
-
-Modeli so skupni vsem funkcionalnostim.
-
-### 4.5 Podatkovna plast – `src/data/`
-
-Podatkovna plast ločuje uporabniški vmesnik od načina pridobivanja in shranjevanja podatkov.
-
-Sestavljajo jo:
-
-- `mock/` – začetni demonstracijski podatki v formatu JSON.
-- `mockStore.ts` – centralna začasna shramba podatkov.
-- `repositories/` – metode za dostop do podatkov in izvajanje operacij nad njimi.
-
-Trenutno so implementirani:
-
-- `offerRepository.ts`
-- `businessRepository.ts`
-- `reservationRepository.ts`
-
-Zasloni pridobivajo in spreminjajo podatke prek repozitorijev, ne neposredno prek JSON datotek.
-
-### 4.6 Oblikovanje – `src/theme/`
-
-Mapa `theme/` je namenjena skupnim nastavitvam videza aplikacije:
-
-- Barvam.
-- Tipografiji.
-- Razmikom.
-- Zaobljenosti elementov.
-
-S tem zagotavljamo enoten videz različnih zaslonov.
-
-
-
-## 5. Glavni poslovni procesi
-
-### 5.1 Pregledovanje ponudb
-
-1. Kupec odpre seznam ponudb.
-2. Aplikacija pridobi ponudbe prek podatkovne plasti.
-3. Kupec uporabi iskalnik ali filtre.
-4. Sistem prikaže ustrezne ponudbe.
-5. Kupec lahko odpre podrobnosti izbrane ponudbe.
-
-### 5.2 Rezervacija izdelka
-
-1. Kupec izbere rezervacijsko ponudbo.
-2. Določi količino in termin prevzema.
-3. Sistem preveri veljavnost ponudbe, termin in zalogo.
-4. Ob uspešni rezervaciji sistem ustvari zapis rezervacije in zmanjša razpoložljivo količino.
-5. Kupec prejme QR-kodo za prevzem.
-
-V končni implementaciji bo preverjanje in spreminjanje zaloge potekalo transakcijsko na zalednem sistemu.
-
-### 5.3 Potrditev prevzema
-
-1. Kupec ponudniku pokaže QR-kodo.
-2. Ponudnik QR-kodo skenira s kamero naprave.
-3. Sistem preveri rezervacijo in njeno pripadnost ponudniku.
-4. Ponudnik po izročitvi izdelka potrdi prevzem.
-5. Sistem posodobi status rezervacije.
-
-Plačilo se izvede neposredno pri ponudniku in ni del aplikacije.
-
-
-## 6. Povezana dokumentacija
-
-- [Opis projekta](01-opis-projekta.md)
-- [Ključni uporabniški scenariji](02-uporabniski-scenariji.md)
-- [Podatkovni model](04-podatkovni-model.md)
-- [Pravila razvoja](05-pravila-razvoja.md)
+Spremembe podatkovne baze izvajamo prek SQL migracij, ki omogočajo ponovljivo vzpostavitev podatkovne strukture med člani razvojne ekipe.
