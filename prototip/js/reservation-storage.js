@@ -22,30 +22,31 @@ function saveReservations(reservations) {
 }
 
 
-// Izračun trenutno razpoložljive količine.
+// Izračun trenutno razpoložljive količine za določeno ponudbo; izračunati koliko izdelkov je še mogoče rezervirati/preostala zaloga.
 function getAvailableQuantity(offer) {
 
     const reservations = getReservations();
 
     const reservedQuantity = reservations
-        .filter(reservation =>
+        .filter(reservation =>// rezervacija more pripadati ponudbi ki jo trenutno preverjamo
             reservation.offerId === offer.id &&
+            //rezervacija more iti potrjena ali zaključena s prevzemom
             (
                 reservation.status === "CONFIRMED" ||
                 reservation.status === "COMPLETED"
             )
-        )
+        )//seštevanje količine rezerviranih izdelkov
         .reduce((sum, reservation) =>
             sum + reservation.quantity, 0
         );
-
+//preostala zaloga
     return Math.max(0, offer.quantity - reservedQuantity);
 }
 
 
-// Pridobivanje ponudbe s posodobljeno zalogo.
+// Pridobivanje ponudbe s posodobljeno/razpoložljivo zalogo.
 function getOfferWithStock(offerId) {
-
+// Poisce prvo ponudbo, pri kateri je ID enak podanemu ID-ju
     const offer = getAllOffers().find(
         item => item.id === offerId
     );
@@ -68,7 +69,7 @@ function getOfferWithStock(offerId) {
 
 // Ustvarjanje rezervacije.
 function createReservation(offerId, quantity, pickupSlot) {
-
+//pridobimo ponudbo ki že vsebuje posodobljeno zalogo
     const offer = getOfferWithStock(offerId);
 
     if (!offer ||
@@ -88,11 +89,11 @@ function createReservation(offerId, quantity, pickupSlot) {
             "Izbrana količina ni več na voljo."
         );
     }
-
+//get foo vrne dovoljene termine prevzema, find preveri ali se termin ki ga je izbral uporabnik nahaja med dovoljenimi termini
     const selectedOption = getPickupOptions(offer).find(
     slot => slot.value === pickupSlot
     );
-
+//preprečevanje rezervacije neobstoječega ali preteklega termina
     if (!selectedOption) {
 
         throw new Error(
@@ -101,7 +102,7 @@ function createReservation(offerId, quantity, pickupSlot) {
     }
 
     const reservations = getReservations();
-
+//pridobimo vse rezervacije, nato z map izluščimo ID-je ;math.max poišče največje število; z dodatkom +1 dobimo naslednji ID
     const id = Math.max(
         0,
         ...reservations.map(item => item.id)
@@ -154,10 +155,10 @@ function getCreatedOffers() {
 
 // Združevanje demonstracijskih in novih ponudb.
 function getAllOffers() {
-
+// bigdealmockdata.offers so ponudbe iz datoteke mock-data.js
     const mockOffers = window.BigDealMockData.offers;
-    const createdOffers = getCreatedOffers();
-
+    const createdOffers = getCreatedOffers();//pridobi ponudbe iz localstorage
+//preverjanje veljavnosti
     const now = new Date();
 
     const updatedOffers = createdOffers.map(offer => {
@@ -174,23 +175,26 @@ function getAllOffers() {
 
     return [...mockOffers, ...updatedOffers];
 }
-// Pridobivanje razpoložljivih terminov prevzema.
+// Pridobivanje razpoložljivih terminov prevzema. pripraviti termine prevzema za prikaz na rezervacijskem zaslonu
 function getPickupOptions(offer) {
-
+//pridobivanje terminov
     let slots = offer.pickupSlots;
 
     // Za stare demonstracijske ponudbe pripravimo
     // tri privzete termine za naslednji dan.
     if (!Array.isArray(slots)) {
-
+//tabela predstavlja začetne ure
+//map gre čez vsako vrednost in ustvari objekt termina
         slots = [10, 12, 16].map(hour => {
 
             const start = new Date();
-
+            //datum premakne na jutri
             start.setDate(start.getDate() + 1);
+//nastavi uro, minute, sekunde in milisekunde
             start.setHours(hour, 0, 0, 0);
 
             const end = new Date(start);
+            //konec prevzema nasstavi eno uro po začetku
             end.setHours(hour + 1);
 
             return {
@@ -199,13 +203,13 @@ function getPickupOptions(offer) {
             };
         });
     }
-
+//filter izloči neveljavne termine
     return slots
         .filter(slot => {
 
             const start = new Date(slot.startTime);
             const end = new Date(slot.endTime);
-
+//začetek termina more biti v prihodnosti && konec termina pozneje kot začetek; če je termin že potekel ga uporabnik ne bo mogel izbrati
             return start > new Date() && end > start;
         })
         .map(slot => {
@@ -213,13 +217,14 @@ function getPickupOptions(offer) {
             const start = new Date(slot.startTime);
             const end = new Date(slot.endTime);
 
+            //7.12.2026
             const date = start.toLocaleDateString("sl-SI");
-
+            //10:00
             const startTime = start.toLocaleTimeString("sl-SI", {
                 hour: "2-digit",
                 minute: "2-digit"
             });
-
+            //10:00
             const endTime = end.toLocaleTimeString("sl-SI", {
                 hour: "2-digit",
                 minute: "2-digit"
