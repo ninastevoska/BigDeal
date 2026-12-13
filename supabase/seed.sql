@@ -67,7 +67,6 @@ VALUES
 ON CONFLICT (id) DO NOTHING;
 
 -- Preverjanje izvornih demonstracijskih zapisov; napaka razveljavi transakcijo.
- demonstracijskih zapisov; napaka razveljavi transakcijo.
 DO $$
 BEGIN
     IF (SELECT count(*) FROM public.businesses WHERE id IN ('9bdba22f-c418-52f7-9c88-85c794f2cee8', '8743e4e5-95fb-5994-a0a0-039351cabb0e', 'e8795f5c-bc0a-50a2-814c-77ef81a2f4af', '0cd21dc2-a56c-5a6e-96dc-0a4dc21ff15f', '51a661df-c701-55c2-8089-a71227386448', '52e64b6c-a523-5108-b148-9a8953d4fb54')) <> 6 THEN
