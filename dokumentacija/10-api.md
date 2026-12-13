@@ -1,0 +1,518 @@
+# BigDeal – Zaledni API (Supabase)
+
+Dokument opisuje, kako mobilna aplikacija dostopa do zalednega sistema. Namenjen je razvijalcem uporabniškega vmesnika.
+
+Zaledni sistem je **Supabase** (glej [Arhitektura](03-arhitektura.md)). Ločenega REST strežnika ni: aplikacija uporablja knjižnico `@supabase/supabase-js` in že pripravljen odjemalec `mobile/src/data/supabase/client.ts`.
+
+## 1. Kako klicati API
+
+Obstajata dva načina:
+
+| Način | Kdaj | Primer |
+|---|---|---|
+| `supabase.from('tabela').select(...)` | Branje podatkov, ki jih zaščitijo RLS politike | kategorije, podrobnosti ponudbe, obvestila |
+| `supabase.rpc('funkcija', { p_... })` | Iskanje in vsa poslovna dejanja | iskanje ponudb, rezervacija, potrditev prevzema |
+
+Vsa dejanja, ki spreminjajo zalogo, rezervacije, ponudbe ali pooblastila, potekajo **samo prek RPC funkcij**. Neposredno pisanje v te tabele ni dovoljeno.
+
+Imena parametrov RPC funkcij imajo predpono `p_`. Neobvezne parametre lahko izpustimo.
+
+```typescript
+const { data, error } = await supabase.rpc('search_offers', {
+  p_category_slug: 'food-and-drinks',
+  p_latitude: 46.0569,
+  p_longitude: 14.5058,
+  p_radius_meters: 5000,
+});
+```
+
+### 1.1 Napake
+
+Poslovne napake vrnejo stabilno angleško kodo v `error.message`, morebitne podrobnosti pa v `error.details`. Aplikacija kodo preslika v slovensko besedilo (seznam v [poglavju 8](#8-kode-napak)).
+
+```typescript
+const { data, error } = await supabase.rpc('create_reservation', { ... });
+
+if (error?.message === 'INSUFFICIENT_STOCK') {
+  // error.details vsebuje trenutno razpoložljivo količino, npr. "3"
+}
+```
+
+Napaka `permission denied` pomeni, da funkcija ali tabela za trenutnega uporabnika ni dostopna (npr. gost kliče funkcijo, ki zahteva prijavo).
+
+### 1.2 TypeScript tipi
+
+Po vsaki spremembi migracij ponovno generiramo tipe:
+
+```powershell
+npx supabase gen types typescript | Out-File -Encoding utf8 mobile/src/data/supabase/database.types.ts
+```
+
+Tipi vključujejo tudi parametre in rezultate vseh RPC funkcij.
+
+### 1.3 Demo računi (samo lokalno)
+
+`supabase/seed.sql` ustvari štiri račune z geslom **`BigDeal123!`**:
+
+| E-pošta | Vloga |
+|---|---|
+| `kupec@bigdeal.test` | kupec |
+| `ponudnik@bigdeal.test` | lastnik podjetij *Pekarna Zlato Zrno* in *Kavarna Aroma* |
+| `zaposleni@bigdeal.test` | zaposleni v *Pekarni Zlato Zrno* (rezervacije in prevzemi) |
+| `admin@bigdeal.test` | administrator platforme |
+
+Seed vsebuje še 12 podjetij, 15 poslovalnic, 48 ponudb in 48 terminov prevzema. Datumi so relativni, zato so ponudbe po vsakem `npx supabase db reset` znova aktualne.
+
+### 1.4 Fotografije
+
+Bucketi so zasebni, zato slike prikazujemo s podpisanimi URL-ji. Poti v bazi so relativne glede na bucket.
+
+| Bucket | Pot | Nalaganje | Branje |
+|---|---|---|---|
+| `offer-images` | `{business_id}/{ime}.jpg` | člani s `can_manage_offers` | vsi |
+| `business-logos` | `{business_id}/{ime}.png` | lastnik oz. `can_manage_team` | vsi |
+| `profile-avatars` | `{user_id}/{ime}.jpg` | uporabnik sam | uporabnik sam |
+
+```typescript
+// Nalaganje fotografije ponudbe
+const path = `${businessId}/${crypto.randomUUID()}.jpg`;
+await supabase.storage.from('offer-images').upload(path, file, { contentType: 'image/jpeg' });
+// path nato pošljemo kot p_image_path v create_offer / update_offer
+
+// Prikaz več slik naenkrat (npr. seznam ponudb)
+const { data } = await supabase.storage
+  .from('offer-images')
+  .createSignedUrls(offers.map((o) => o.image_path), 60 * 60);
+```
+
+Seed ponudbe imajo poti `demo/offers/...`, ki ne obstajajo v Storage. Aplikacija naj v tem primeru prikaže nadomestno sliko.
+
+---
+
+## 2. Javni dostop (gost in prijavljen uporabnik)
+
+### 2.1 Kategorije
+
+```typescript
+const { data } = await supabase
+  .from('categories')
+  .select('id, name, slug, icon')
+  .order('sort_order');
+```
+
+### 2.2 Iskanje ponudb – `search_offers`
+
+Seznam aktualnih ponudb potrjenih podjetij. Vsi parametri so neobvezni.
+
+| Parameter | Tip | Opis |
+|---|---|---|
+| `p_category_slug` | text | npr. `food-and-drinks` |
+| `p_type` | `PROMOTION` \| `RESERVABLE` | vrsta ponudbe |
+| `p_search` | text | iskanje po nazivu, opisu in imenu podjetja |
+| `p_latitude`, `p_longitude` | number | lokacija uporabnika; rezultati so razvrščeni po oddaljenosti |
+| `p_radius_meters` | integer | iskalni radij (privzeto v aplikaciji 5000) |
+| `p_business_id` | uuid | ponudbe enega podjetja |
+| `p_limit`, `p_offset` | integer | stranjenje (privzeto 50, največ 200) |
+
+Vrne: `offer_id, type, title, description, image_path, original_price, discounted_price, discount_percentage, valid_from, valid_until, category_id, category_slug, category_name, business_id, business_name, business_logo_path, location_id, location_name, street_address, city, latitude, longitude, distance_meters, available_quantity`.
+
+`available_quantity` je `null` pri promocijskih ponudbah in `0` pri razprodanih rezervacijskih ponudbah (te ostanejo vidne z oznako *Razprodano*).
+
+### 2.3 Zemljevid – `get_map_locations`
+
+En označevalnik na poslovalnico z vsaj eno ustrezno ponudbo.
+
+| Parameter | Opis |
+|---|---|
+| `p_latitude`, `p_longitude` | obvezno – središče zemljevida |
+| `p_radius_meters` | privzeto 10000 (100 m – 200 km) |
+| `p_category_slug`, `p_type` | enaka filtra kot pri seznamu |
+
+Vrne: `location_id, location_name, business_id, business_name, business_logo_path, street_address, city, latitude, longitude, distance_meters, active_offer_count`.
+
+Ponudbe izbrane poslovalnice pridobimo s `search_offers` in filtriranjem po `location_id` oziroma `p_business_id`.
+
+### 2.4 Podrobnosti ponudbe
+
+Podrobnosti beremo neposredno iz tabel. RLS samodejno vrne samo javno dostopne ponudbe in prihodnje aktivne termine.
+
+```typescript
+const { data: offer } = await supabase
+  .from('offers')
+  .select(`
+    *,
+    category:categories(name, slug),
+    inventory:offer_inventory(available_quantity, max_quantity_per_user),
+    pickup_slots(id, starts_at, ends_at),
+    location:business_locations(
+      id, name, street_address, city, postal_code, phone,
+      opening_hours:business_opening_hours(day_of_week, opens_at, closes_at),
+      business:businesses(id, name, description, logo_path, phone, website_url)
+    )
+  `)
+  .eq('id', offerId)
+  .maybeSingle();
+
+// offer === null → ponudba ne obstaja, je potekla ali ni več aktivna
+```
+
+Koordinate poslovalnice so na voljo v rezultatu `search_offers` (`latitude`, `longitude`).
+
+### 2.5 Podjetje
+
+```typescript
+const { data } = await supabase
+  .from('businesses')
+  .select('id, name, description, logo_path, email, phone, website_url, business_locations(*)')
+  .eq('id', businessId)
+  .maybeSingle();
+```
+
+---
+
+## 3. Kupec (zahteva prijavo)
+
+Registracija, prijava, odjava in ponastavitev gesla potekajo prek `supabase.auth` (`signUp`, `signInWithPassword`, `signOut`, `resetPasswordForEmail`). Ime in priimek pošljemo pri registraciji v `options.data`:
+
+```typescript
+await supabase.auth.signUp({
+  email,
+  password,
+  options: { data: { first_name: 'Ana', last_name: 'Novak' } },
+});
+```
+
+Profil se ustvari samodejno.
+
+### 3.1 Profil
+
+```typescript
+const { data: { user } } = await supabase.auth.getUser();
+const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single();
+
+await supabase.from('profiles')
+  .update({ first_name, last_name, phone, personalization_enabled })
+  .eq('id', user.id);
+```
+
+### 3.2 Rezervacija – `create_reservation`
+
+| Parameter | Opis |
+|---|---|
+| `p_offer_id` | rezervacijska ponudba |
+| `p_pickup_slot_id` | izbrani termin te ponudbe |
+| `p_quantity` | količina (≥ 1) |
+| `p_idempotency_key` | UUID, ki ga aplikacija ustvari **enkrat ob odprtju zaslona za potrditev** |
+
+Če se zahteva zaradi slabe povezave ponovi z istim `p_idempotency_key`, funkcija vrne že ustvarjeno rezervacijo namesto nove.
+
+Vrne eno vrstico: `reservation_id, reservation_code, qr_token, status, quantity, unit_price, total_price, pickup_starts_at, pickup_ends_at, expires_at`.
+
+```typescript
+const idempotencyKey = useMemo(() => Crypto.randomUUID(), []); // expo-crypto
+
+const { data, error } = await supabase.rpc('create_reservation', {
+  p_offer_id: offerId,
+  p_pickup_slot_id: slotId,
+  p_quantity: quantity,
+  p_idempotency_key: idempotencyKey,
+});
+const reservation = data?.[0];
+// <QRCode value={reservation.qr_token} />
+```
+
+Možne napake: `OFFER_NOT_AVAILABLE`, `OFFER_NOT_RESERVABLE`, `PICKUP_SLOT_NOT_AVAILABLE`, `PICKUP_SLOT_FULL`, `INSUFFICIENT_STOCK`, `QUANTITY_LIMIT_EXCEEDED`, `INVALID_QUANTITY`.
+
+### 3.3 QR-koda – `get_reservation_qr`
+
+`p_reservation_id` → `reservation_code, qr_token, expires_at`
+
+QR-koda vsebuje `qr_token` (oblika `BDQR-…`). Vsak klic ustvari **nov** žeton in razveljavi prejšnjega, zato stari posnetki zaslona ne delujejo. Funkcijo kličemo ob vsakem odprtju zaslona s QR-kodo. Pod kodo prikažemo še `reservation_code` (npr. `BD-7KQ4M2`) za ročni vnos.
+
+### 3.4 Moje rezervacije – `get_my_reservations`
+
+`p_status` (neobvezno): `CONFIRMED`, `COMPLETED`, `CANCELLED`, `CANCELLED_BY_PROVIDER`, `EXPIRED`.
+
+Vrne: `reservation_id, reservation_code, status, quantity, unit_price, original_unit_price, total_price, savings, currency, offer_id, offer_title, offer_image_path, business_id, business_name, location_id, location_name, street_address, city, latitude, longitude, pickup_starts_at, pickup_ends_at, can_cancel, created_at, expires_at, cancelled_at, cancellation_reason, completed_at`.
+
+Aktivne rezervacije so na vrhu. `savings` je ocenjen prihranek; vsota `savings` prevzetih rezervacij je kupčev skupni prihranek.
+
+### 3.5 Preklic – `cancel_reservation`
+
+`p_reservation_id`. Dovoljeno do začetka termina (`can_cancel = true`). Napake: `CANCELLATION_WINDOW_CLOSED`, `RESERVATION_NOT_ACTIVE`.
+
+### 3.6 Shranjene ponudbe in priljubljena podjetja
+
+```typescript
+// Shrani / odstrani ponudbo
+await supabase.from('saved_offers').insert({ user_id: user.id, offer_id });
+await supabase.from('saved_offers').delete().eq('offer_id', offerId);
+
+// Seznam shranjenih (tudi poteklih: is_available = false)
+const { data } = await supabase.rpc('get_saved_offers');
+
+// Priljubljena podjetja
+await supabase.from('favorite_businesses').insert({ user_id: user.id, business_id });
+await supabase.from('favorite_businesses').delete().eq('business_id', businessId);
+const { data: favorites } = await supabase
+  .from('favorite_businesses')
+  .select('business_id, created_at, businesses(id, name, logo_path)');
+```
+
+### 3.7 Interesi
+
+```typescript
+await supabase.from('user_interests').insert({ user_id: user.id, category_id });
+await supabase.from('user_interests').delete().eq('category_id', categoryId);
+```
+
+### 3.8 Obvestila
+
+```typescript
+const { data } = await supabase
+  .from('notifications')
+  .select('*')
+  .order('created_at', { ascending: false });
+
+// Označi kot prebrano
+await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', id);
+```
+
+Obvestila nastanejo samodejno ob rezervaciji, preklicu, prevzemu, poteku rezervacije, potrditvi podjetja in spremembi pooblastil.
+
+---
+
+## 4. Ponudnik
+
+### 4.1 Moja podjetja – `get_my_businesses`
+
+Brez parametrov. Vrne podjetja, v katerih je uporabnik aktiven član, z vlogo in pooblastili:
+
+`business_id, business_name, logo_path, verification_status, rejection_reason, is_active, role, can_manage_offers, can_manage_reservations, can_confirm_pickups, can_view_statistics, can_manage_team, can_view_audit_logs, location_id, location_name`
+
+Prazen rezultat → v profilu prikažemo »Postani ponudnik«. Pooblastila uporabimo za prikaz ustreznih zavihkov. Zaledni sistem jih vedno preveri tudi sam.
+
+### 4.2 Registracija podjetja – `register_business`
+
+| Parameter | Obvezno |
+|---|---|
+| `p_name`, `p_legal_name`, `p_registration_number`, `p_tax_number`, `p_email` | da |
+| `p_location_name`, `p_street_address`, `p_city`, `p_postal_code`, `p_latitude`, `p_longitude` | da |
+| `p_description`, `p_phone`, `p_website_url`, `p_location_phone` | ne |
+
+Vrne `business_id`. Podjetje ima status `PENDING`, uporabnik postane `OWNER`. Do potrditve administratorja lahko pripravlja ponudbe, objaviti pa jih ne more. Napake: `BUSINESS_ALREADY_REGISTERED`, `INVALID_COORDINATES`, `VALIDATION_ERROR`.
+
+### 4.3 Urejanje podjetja in poslovalnice (samo lastnik)
+
+- `update_business(p_business_id, p_name, p_email, p_description?, p_phone?, p_website_url?, p_logo_path?)` – uradnih podatkov ni mogoče spreminjati. Urejanje zavrnjenega podjetja ga ponovno pošlje v preverjanje.
+- `update_business_location(p_location_id, p_name, p_street_address, p_city, p_postal_code, p_latitude, p_longitude, p_phone?)`
+- `set_opening_hours(p_location_id, p_hours)` – zamenja vse odpiralne čase:
+
+```typescript
+await supabase.rpc('set_opening_hours', {
+  p_location_id: locationId,
+  p_hours: [
+    { day_of_week: 1, opens_at: '08:00', closes_at: '19:00' }, // 1 = ponedeljek
+    { day_of_week: 6, opens_at: '08:00', closes_at: '13:00' },
+  ],
+});
+```
+
+### 4.4 Ponudbe
+
+**Seznam lastnih ponudb** (vključno z osnutki in arhiviranimi):
+
+```typescript
+const { data } = await supabase
+  .from('offers')
+  .select('*, offer_inventory(*), pickup_slots(*)')
+  .eq('business_location_id', locationId)
+  .order('created_at', { ascending: false });
+```
+
+**`create_offer`** – ustvari osnutek (`DRAFT`) in vrne `offer_id`.
+
+| Parameter | Opis |
+|---|---|
+| `p_business_location_id`, `p_category_id`, `p_type`, `p_title` | obvezno |
+| `p_description`, `p_image_path`, `p_terms` | neobvezno |
+| `p_original_price`, `p_discounted_price` | obvezno za objavo rezervacijske ponudbe |
+| `p_discount_percentage` | izračuna se samodejno, če sta podani obe ceni |
+| `p_valid_from`, `p_valid_until` | obvezno za objavo |
+| `p_total_quantity`, `p_max_quantity_per_user` | samo za `RESERVABLE` |
+
+**`update_offer`** – enaki parametri brez vrste, poslovalnice in zaloge (`p_offer_id, p_category_id, p_title, …`). Pošljemo celoten obrazec: izpuščeno polje se nastavi na prazno vrednost.
+
+**`set_offer_status(p_offer_id, p_status)`**
+
+| Prehod | Pogoji |
+|---|---|
+| `DRAFT → ACTIVE` (objava) | podjetje potrjeno, izpolnjeni opis, slika in obdobje veljavnosti; rezervacijska ponudba potrebuje cene in vsaj en prihodnji termin |
+| `ACTIVE ↔ PAUSED` | začasna ustavitev ne razveljavi obstoječih rezervacij |
+| `* → ARCHIVED` | dokončno |
+
+Napake: `BUSINESS_NOT_VERIFIED`, `OFFER_INCOMPLETE` (manjkajoči podatki so v `details`), `NO_PICKUP_SLOTS`, `OFFER_EXPIRED`, `INVALID_STATUS_TRANSITION`, `OFFER_ARCHIVED`.
+
+**Zaloga in termini**
+
+- `set_offer_inventory(p_offer_id, p_total_quantity, p_max_quantity_per_user?, p_low_stock_threshold?)` – napaka `QUANTITY_BELOW_RESERVED`, če bi nova količina ogrozila obstoječe rezervacije.
+- `add_pickup_slot(p_offer_id, p_starts_at, p_ends_at, p_max_reservations?)` → `slot_id`.
+- `deactivate_pickup_slot(p_slot_id)` – obstoječe rezervacije ostanejo veljavne.
+
+### 4.5 Rezervacije podjetja – `get_business_reservations`
+
+`p_business_id`, neobvezno `p_status`, `p_from`, `p_to` (časovno okno termina; za »Današnji prevzemi« podamo začetek in konec dneva).
+
+Vrne: `reservation_id, reservation_code, status, quantity, unit_price, total_price, offer_id, offer_title, location_id, customer_first_name, customer_last_name, pickup_starts_at, pickup_ends_at, created_at, cancelled_at, cancellation_reason, completed_at`.
+
+Preklic s strani ponudnika: `provider_cancel_reservation(p_reservation_id, p_reason)` – razlog je obvezen, kupec prejme obvestilo.
+
+### 4.6 Prevzem s QR-kodo
+
+1. **`verify_pickup(p_code)`** – `p_code` je vsebina skenirane QR-kode (`BDQR-…`) ali ročno vnesena koda (`BD-7KQ4M2`, velikost črk ni pomembna). Vrne podrobnosti rezervacije in `can_confirm`. Skeniranje **ne** potrdi prevzema.
+2. Zaposleni preveri izdelke, kupec plača pri ponudniku.
+3. **`confirm_pickup(p_reservation_id)`** – status postane `COMPLETED`, zaloga se posodobi, QR-koda postane neveljavna.
+
+```typescript
+const { data, error } = await supabase.rpc('verify_pickup', { p_code: scannedValue });
+const reservation = data?.[0];
+
+if (reservation?.can_confirm) {
+  // prikaži povzetek, nato:
+  await supabase.rpc('confirm_pickup', { p_reservation_id: reservation.reservation_id });
+} else if (reservation) {
+  // reservation.status: COMPLETED / CANCELLED / EXPIRED …
+}
+```
+
+Napake: `INVALID_CODE` (neveljavna koda ali rezervacija drugega podjetja), `RESERVATION_NOT_ACTIVE`, `RESERVATION_EXPIRED`.
+
+### 4.7 Statistika – `get_business_statistics`
+
+`p_business_id`, neobvezno `p_from`, `p_to`. Zahteva `can_view_statistics`.
+
+Vrne: `active_offers, total_reservations, completed_reservations, cancelled_reservations, expired_reservations, reserved_items, collected_items, completed_value, customer_savings, saved_offers, followers`.
+
+### 4.8 Ekipa
+
+| Funkcija | Opis |
+|---|---|
+| `invite_employee(p_business_id, p_email, p_can_manage_offers?, p_can_manage_reservations?, p_can_confirm_pickups?, p_can_view_statistics?, p_can_manage_team?, p_can_view_audit_logs?)` | vrne `invitation_id, token, expires_at`; privzeto samo `can_confirm_pickups` |
+| `accept_invitation(p_token)` | kliče povabljeni uporabnik; e-pošta računa se mora ujemati s povabilom; vrne `business_id` |
+| `revoke_invitation(p_invitation_id)` | prekliče nesprejeto povabilo |
+| `list_business_members(p_business_id)` | člani z imeni, e-pošto in pooblastili |
+| `update_member_permissions(p_business_id, p_user_id, …6 pooblastil)` | lastnika ni mogoče spreminjati |
+| `revoke_member(p_business_id, p_user_id)` | odvzame dostop, zgodovina ostane |
+
+Seznam povabil (stolpce navedemo izrecno, ker `token_hash` ni dostopen in `select('*')` vrne napako):
+
+```typescript
+const { data } = await supabase
+  .from('business_invitations')
+  .select('id, email, status, created_at, expires_at, can_manage_offers, can_manage_reservations, can_confirm_pickups')
+  .eq('business_id', businessId);
+```
+
+Pošiljanje e-pošte s povabilom še ni implementirano: `token` za zdaj delimo ročno (npr. povezava ali koda v aplikaciji).
+
+Zaposleni ne more dodeliti pooblastila, ki ga sam nima (`PERMISSION_ESCALATION`).
+
+---
+
+## 5. Administrator
+
+| Funkcija | Opis |
+|---|---|
+| `admin_verify_business(p_business_id)` | potrdi podjetje; lastnik prejme obvestilo |
+| `admin_reject_business(p_business_id, p_reason)` | zavrne podjetje z razlogom |
+| `admin_archive_offer(p_offer_id, p_reason)` | odstrani neustrezno ponudbo |
+
+Administrator vidi vsa podjetja, tudi nepotrjena: `supabase.from('businesses').select('*').eq('verification_status', 'PENDING')`.
+
+Administratorja dodamo ročno v tabelo `platform_admins`.
+
+---
+
+## 6. Poslovna pravila, ki jih izvaja zaledni sistem
+
+- Rezervacija zaklene zalogo ponudbe, zato zadnji kos ob sočasnih zahtevah dobi samo en kupec.
+- Cena se ob rezervaciji shrani in se ne spremeni ob poznejših spremembah ponudbe.
+- Rezervacija poteče ob koncu izbranega termina. Potekle rezervacije se samodejno označijo kot `EXPIRED`, zaloga se sprosti, QR-koda pa razveljavi. To se izvede ob vsakem branju ali ustvarjanju rezervacij. Periodično izvajanje prek Supabase Cron je predvideno pozneje.
+- Kupec lahko prekliče rezervacijo do začetka termina, ponudnik kadar koli z razlogom.
+- Prevzem je mogoč od trenutka rezervacije do konca termina.
+- QR-koda je enkratna in po potrditvi prevzema neveljavna.
+- Vsa pomembna poslovna dejanja se zapišejo v `audit_logs`.
+
+## 7. Preslikava zaslonov na API
+
+| Zaslon ([UX](06-ux-navigacija.md)) | API |
+|---|---|
+| Domov (seznam, iskanje, filtri) | `categories`, `search_offers` |
+| Zemljevid | `get_map_locations`, `search_offers` |
+| Podrobnosti ponudbe | `from('offers').select(...)` |
+| Rezervacija → QR-koda | `create_reservation` |
+| Moje rezervacije | `get_my_reservations`, `get_reservation_qr`, `cancel_reservation` |
+| Profil, priljubljeni, obvestila | `profiles`, `favorite_businesses`, `get_saved_offers`, `notifications` |
+| Postani ponudnik | `register_business` |
+| Ponudnik – Pregled | `get_my_businesses`, `get_business_statistics` |
+| Ponudnik – Ponudbe | `from('offers')`, `create_offer`, `update_offer`, `set_offer_status`, `set_offer_inventory`, `add_pickup_slot` |
+| Ponudnik – Prevzemi | `get_business_reservations`, `verify_pickup`, `confirm_pickup`, `provider_cancel_reservation` |
+| Ponudnik – Podjetje | `update_business`, `update_business_location`, `set_opening_hours`, ekipa |
+
+## 8. Kode napak
+
+| Koda | Predlagano sporočilo |
+|---|---|
+| `NOT_AUTHENTICATED` | Za to dejanje se prijavite. |
+| `FORBIDDEN` | Za to dejanje nimate pooblastila. |
+| `VALIDATION_ERROR` | Preverite vnesene podatke. |
+| `INVALID_COORDINATES` | Lokacija ni veljavna. |
+| `INVALID_EMAIL` | E-poštni naslov ni veljaven. |
+| `BUSINESS_NOT_FOUND` / `LOCATION_NOT_FOUND` / `OFFER_NOT_FOUND` / `CATEGORY_NOT_FOUND` | Podatek ne obstaja. |
+| `BUSINESS_ALREADY_REGISTERED` | Podjetje s to matično ali davčno številko je že registrirano. |
+| `BUSINESS_NOT_VERIFIED` | Podjetje še ni potrjeno, zato ponudbe ni mogoče objaviti. |
+| `INVALID_OPENING_HOURS` | Odpiralni čas ni veljaven. |
+| `OFFER_INCOMPLETE` | Za objavo izpolnite opis, fotografijo, ceno in obdobje veljavnosti. |
+| `NO_PICKUP_SLOTS` | Dodajte vsaj en termin prevzema. |
+| `OFFER_EXPIRED` | Obdobje veljavnosti ponudbe je poteklo. |
+| `OFFER_ARCHIVED` | Arhivirane ponudbe ni mogoče urejati. |
+| `INVALID_STATUS_TRANSITION` | Te spremembe stanja ni mogoče izvesti. |
+| `OFFER_NOT_RESERVABLE` | Ponudbe ni mogoče rezervirati. |
+| `QUANTITY_BELOW_RESERVED` | Količina ne sme biti manjša od že rezervirane (`details`). |
+| `INVALID_PICKUP_SLOT` / `PICKUP_SLOT_EXISTS` / `PICKUP_SLOT_NOT_FOUND` | Termin ni veljaven. |
+| `OFFER_NOT_AVAILABLE` | Ponudba ni več na voljo. |
+| `PICKUP_SLOT_NOT_AVAILABLE` | Izbrani termin ni več na voljo. |
+| `PICKUP_SLOT_FULL` | Termin je zaseden. Izberite drug termin. |
+| `INSUFFICIENT_STOCK` | Na voljo je samo še `details` kosov. |
+| `QUANTITY_LIMIT_EXCEEDED` | Rezervirate lahko največ še `details` kosov. |
+| `INVALID_QUANTITY` | Količina ni veljavna. |
+| `RESERVATION_NOT_FOUND` | Rezervacija ne obstaja. |
+| `RESERVATION_NOT_ACTIVE` | Rezervacija ni več aktivna (`details` = status). |
+| `RESERVATION_EXPIRED` | Rezervacija je potekla. |
+| `CANCELLATION_WINDOW_CLOSED` | Rezervacije po začetku termina ni več mogoče preklicati. |
+| `REASON_REQUIRED` | Navedite razlog. |
+| `INVALID_CODE` | Koda ni veljavna ali ne pripada temu podjetju. |
+| `QR_CODE_EXPIRED` | QR-koda ni več veljavna. Kupec naj odpre rezervacijo znova. |
+| `INVITATION_NOT_FOUND` / `INVITATION_NOT_PENDING` | Povabilo ne obstaja ali ni več veljavno. |
+| `INVITATION_EXPIRED` | Povabilo je poteklo. |
+| `INVITATION_EMAIL_MISMATCH` | Povabilo je namenjeno drugemu e-poštnemu naslovu. |
+| `ALREADY_MEMBER` | Uporabnik je že član podjetja. |
+| `MEMBER_NOT_FOUND` | Član ne obstaja. |
+| `CANNOT_MODIFY_OWNER` | Lastnikovih pooblastil ni mogoče spreminjati. |
+| `PERMISSION_ESCALATION` | Ne morete dodeliti pooblastila, ki ga sami nimate. |
+
+## 9. Migracije
+
+| Migracija | Vsebina |
+|---|---|
+| `20261213120000_create_access_helpers_and_public_read_access.sql` | Pomožne funkcije, javni dostop (RLS), `search_offers`, `get_map_locations` |
+| `20261213120100_create_business_and_team_functions.sql` | Podjetja, poslovalnice, odpiralni časi, ekipa, administracija |
+| `20261213120200_create_offer_reservation_and_pickup_functions.sql` | Ponudbe, zaloga, termini, rezervacije, prevzemi, statistika, shranjene ponudbe, Storage |
+
+## 10. Povezana dokumentacija
+
+- [Arhitektura sistema](03-arhitektura.md)
+- [Podatkovni model](04-podatkovni-model.md)
+- [UX potek in navigacija](06-ux-navigacija.md)
+- [Načrt razvoja](07-nacrt-razvoja.md)
+- [Vzpostavitev razvojnega okolja](09-vzpostavitev-razvojnega-okolja.md)
