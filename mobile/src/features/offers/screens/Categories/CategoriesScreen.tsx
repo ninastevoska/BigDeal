@@ -15,14 +15,19 @@ import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 
-export default function CategoriesScreen() {
+type Props = {
+  onSelectCategory: (id: number) => void;
+};
+
+
+export default function CategoriesScreen({ onSelectCategory }: Props) {
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState('');
 
+  
   // Ob odprtju zaslona pridobimo kategorije.
   useEffect(() => {
 
@@ -48,7 +53,7 @@ export default function CategoriesScreen() {
 
   // Klik na kategorijo.
   function openCategory(category: Category) {
-  setSelectedCategory(category.name);
+  onSelectCategory(category.id);
 }
 
   if (loading) {
@@ -104,11 +109,6 @@ export default function CategoriesScreen() {
             title="Ni rezultatov"
             description="Nobena kategorija ne ustreza iskanju."
           />
-        )}
-        {selectedCategory !== '' && (
-            <Text>
-                Izbrana kategorija: {selectedCategory}
-            </Text>
         )}
 
       </ScrollView>
