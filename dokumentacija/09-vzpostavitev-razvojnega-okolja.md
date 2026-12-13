@@ -49,7 +49,7 @@ npx supabase migration list
 npx supabase status
 ```
 
-Stolpca `Local` in `Local DB` morata vsebovati enake časovne oznake. Trenutnih devet migracij vzpostavi 21 aplikacijskih tabel, osem kategorij, relacije, indekse, podatkovne omejitve, osnovne RLS politike, PostGIS in tri Storage buckete.
+Stolpca `Local` in `Local DB` morata vsebovati enake časovne oznake. Trenutnih dvanajst migracij vzpostavi 21 aplikacijskih tabel, osem kategorij, relacije, indekse, podatkovne omejitve, RLS politike, PostGIS, tri Storage buckete in zaledne funkcije, opisane v dokumentu [Zaledni API](10-api.md).
 
 | Storitev | Lokalni naslov |
 |---|---|
@@ -122,7 +122,7 @@ Popolna ponastavitev lokalne baze, samo kadar je potrebna:
 npx supabase db reset
 ```
 
-**Pozor:** ponastavitev izbriše lokalne podatke, ponovno izvede migracije in lahko izvede konfigurirane seed podatke. Izvedba `supabase/seed.sql` še ni potrjena, zato ponastavitev trenutno ni obvezna.
+**Pozor:** ponastavitev izbriše lokalne podatke, ponovno izvede migracije in naloži demonstracijske podatke iz `supabase/seed.sql`, vključno z demo računi (glej [Zaledni API](10-api.md#13-demo-računi-samo-lokalno)).
 
 ## 8. Pravila ekipnega razvoja
 
