@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import type { Category } from '@/models/Category';
-import { categoryRepository } from '@/data/repositories/categoryRepository';
+import type { BuyerCategory } from '@/data/repositories/publicCatalogRepository';
+import { publicCatalogRepository } from '@/data/repositories/publicCatalogRepository';
 import { CategoryCard } from '../../components/CategoryCard';
 
 import { SearchBar } from '@/shared/components/SearchBar';
@@ -16,13 +16,13 @@ import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 
 type Props = {
-  onSelectCategory: (id: number) => void;
+  onSelectCategory: (category: BuyerCategory) => void;
 };
 
 
 export default function CategoriesScreen({ onSelectCategory }: Props) {
 
-  const [categories, setCategories] = useState<Category[]>([]);
+  const [categories, setCategories] = useState<BuyerCategory[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -33,7 +33,7 @@ export default function CategoriesScreen({ onSelectCategory }: Props) {
 
     async function loadCategories() {
       try {
-        const data = await categoryRepository.getAll();
+        const data = await publicCatalogRepository.getCategories();
         setCategories(data);
       } catch {
         setError(true);
@@ -52,9 +52,9 @@ export default function CategoriesScreen({ onSelectCategory }: Props) {
   );
 
   // Klik na kategorijo.
-  function openCategory(category: Category) {
-  onSelectCategory(category.id);
-}
+  function openCategory(category: BuyerCategory) {
+    onSelectCategory(category);
+  }
 
   if (loading) {
     return <LoadingState message="Nalaganje kategorij..." fullScreen />;
