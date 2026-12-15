@@ -4,12 +4,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 
-import type { Offer } from '@/models/Offer';
-import type { Business } from '@/models/Business';
-
-import { offerRepository } from '@/data/repositories/offerRepository';
-import { businessRepository } from '@/data/repositories/businessRepository';
-import { categoryRepository } from '@/data/repositories/categoryRepository';
+import type { BuyerCategory, BuyerOffer } from '@/data/repositories/publicCatalogRepository';
+import { publicCatalogRepository } from '@/data/repositories/publicCatalogRepository';
 
 import { OfferCard } from '../../components/OfferCard';
 import { LoadingState } from '@/shared/components/LoadingState';
@@ -20,21 +16,19 @@ import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 
 type Props = {
-  categoryId: number;
+  category: BuyerCategory;
   onBack: () => void;
 };
 
-export default function OfferListScreen({ categoryId, onBack }: Props) {
+export default function OfferListScreen({ category, onBack }: Props) {
 
   
 
-  const [offers, setOffers] = useState<Offer[]>([]);
-  const [businesses, setBusinesses] = useState<Business[]>([]);
-  const [categoryName, setCategoryName] = useState('Vse ponudbe');
+  const [offers, setOffers] = useState<BuyerOffer[]>([]);
   const [selectedOffer, setSelectedOffer] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-
+// ob spremembi sluga se ponovno poiščejo ponudbe
   useEffect(() => {
 
     async function loadOffers() {
@@ -45,18 +39,8 @@ export default function OfferListScreen({ categoryId, onBack }: Props) {
       try {
         
 
-        const categories = await categoryRepository.getAll();
-        const data = await offerRepository.getAll({
-          categoryId: categoryId,
-        });
-        const businessData = await businessRepository.getAll();
-
+        const data = await publicCatalogRepository.getOffers(category.slug);
         setOffers(data);
-        setBusinesses(businessData);
-
-        const category = categories.find(item => item.id === categoryId);
-
-        setCategoryName(category ? category.name : 'Vse ponudbe');
 
       } catch {
         setError(true);
@@ -67,7 +51,7 @@ export default function OfferListScreen({ categoryId, onBack }: Props) {
 
     loadOffers();
 
-  }, [categoryId]);
+  }, [category.slug]);
 
   // Ponudbe ločimo glede na vrsto.
   const reservableOffers = offers.filter(
@@ -78,25 +62,23 @@ export default function OfferListScreen({ categoryId, onBack }: Props) {
     offer => offer.type === 'PROMOTION'
   );
 
-  // Poiščemo ime ponudnika za posamezno ponudbo.
-  function getBusinessName(businessId: number) {
-    const business = businesses.find(
-      item => item.id === businessId
-    );
-
-    return business ? business.name : 'Neznan ponudnik';
-  }
-
   if (loading) {
     return <LoadingState message="Nalaganje ponudb..." fullScreen />;
   }
 
   if (error) {
     return (
-      <EmptyState
-        title="Napaka"
-        description="Ponudb ni bilo mogoče naložiti."
-      />
+      <SafeAreaView style={styles.container}>
+        <View style={styles.content}>
+          <Pressable style={styles.backButton} onPress={onBack}>
+            <Text style={styles.back}>‹ Nazaj na kategorije</Text>
+          </Pressable>
+          <EmptyState
+            title="Napaka"
+            description="Ponudb ni bilo mogoče naložiti."
+          />
+        </View>
+      </SafeAreaView>
     );
   }
 
@@ -110,18 +92,14 @@ export default function OfferListScreen({ categoryId, onBack }: Props) {
         </Pressable>
 
         <Text style={styles.heading}>
-          {categoryName}
-        </Text>
-
-        <Text style={styles.demoInfo}>
-          Demonstracijske ponudbe – datumi veljavnosti morda niso aktualni.
+          {category.name}
         </Text>
 
         {offers.length === 0 ? (
 
           <EmptyState
             title="Ni ponudb"
-            description="V tej kategoriji trenutno ni testnih ponudb."
+            description="V tej kategoriji trenutno ni aktivnih ponudb."
           />
 
         ) : (
@@ -143,7 +121,7 @@ export default function OfferListScreen({ categoryId, onBack }: Props) {
                     <OfferCard
                     key={offer.id}
                     offer={offer}
-                    businessName={getBusinessName(offer.businessId)}
+                    businessName={offer.businessName}
                     horizontal
                     onPress={() => setSelectedOffer(offer.title)}
                     />
@@ -160,7 +138,7 @@ export default function OfferListScreen({ categoryId, onBack }: Props) {
                 <OfferCard
                   key={offer.id}
                   offer={offer}
-                  businessName={getBusinessName(offer.businessId)}
+                  businessName={offer.businessName}
                   onPress={() => setSelectedOffer(offer.title)}
                 />
 
@@ -207,12 +185,6 @@ const styles = StyleSheet.create({
     ...typography.screenTitle,
     color: colors.text,
     marginBottom: spacing.md,
-  },
-
-  demoInfo: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    marginBottom: spacing.lg,
   },
 
   sectionTitle: {

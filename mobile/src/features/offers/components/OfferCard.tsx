@@ -1,14 +1,15 @@
 
+import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { Offer } from '@/models/Offer';
+import type { BuyerOffer } from '@/data/repositories/publicCatalogRepository';
 import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
 import { radius } from '@/theme/radius';
 import { typography } from '@/theme/typography';
 
 type Props = {
-  offer: Offer;
+  offer: BuyerOffer;
   businessName: string;
   onPress: () => void;
   horizontal?: boolean;
@@ -21,6 +22,11 @@ function formatPrice(price: number) {
 export function OfferCard({ offer, businessName, onPress,horizontal = false }: Props) {
 
   const isPromotion = offer.type === 'PROMOTION';
+  const [imageFailed, setImageFailed] = useState(false);
+
+  useEffect(() => {
+    setImageFailed(false);
+  }, [offer.imageUrl]);
 
   return (
     <Pressable
@@ -33,10 +39,11 @@ export function OfferCard({ offer, businessName, onPress,horizontal = false }: P
     >
       <View style={[styles.imageBox, isPromotion && styles.promotionImage]}>
 
-        {offer.imageUrl ? (
+        {offer.imageUrl && !imageFailed ? (
           <Image
             source={{ uri: offer.imageUrl }}
             style={styles.image}
+            onError={() => setImageFailed(true)}
           />
         ) : (
           <Text style={styles.placeholder}>🛍️</Text>
@@ -82,7 +89,7 @@ export function OfferCard({ offer, businessName, onPress,horizontal = false }: P
             )}
 
             <Text style={styles.quantity}>
-              Na zalogi: {offer.quantity ?? 0}
+              {offer.quantity === 0 ? 'Razprodano' : `Na zalogi: ${offer.quantity ?? 0}`}
             </Text>
           </View>
 

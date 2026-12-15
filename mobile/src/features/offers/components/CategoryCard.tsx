@@ -1,18 +1,26 @@
-
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { Category } from '@/models/Category';
+import type { BuyerCategory } from '@/data/repositories/publicCatalogRepository';
 import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
 import { radius } from '@/theme/radius';
 import { typography } from '@/theme/typography';
 
 type Props = {
-  category: Category;
+  category: BuyerCategory;
   onPress: () => void;
 };
 
-const icons = ['🍽️', '👟', '💻', '🧴', '🏡', '⚽', '📚', '🎁'];
+const icons: Record<string, string> = {
+  'Hrana in pijača': '🍽️',
+  'Živila': '🛒',
+  'Moda in obutev': '👟',
+  'Elektronika': '💻',
+  'Lepota in nega': '🧴',
+  'Šport in prosti čas': '⚽',
+  'Dom in vrt': '🏡',
+  'Drugo': '🎁',
+};
 
 export function CategoryCard({ category, onPress }: Props) {
 
@@ -21,7 +29,7 @@ export function CategoryCard({ category, onPress }: Props) {
 
       <View style={styles.iconBox}>
         <Text style={styles.icon}>
-          {icons[category.id - 1] ?? '🏷️'}
+          {icons[category.name] ?? '🏷️'}
         </Text>
       </View>
 
