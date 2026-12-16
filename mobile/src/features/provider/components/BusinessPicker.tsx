@@ -1,0 +1,115 @@
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import type { ProviderBusiness } from '@/data/repositories/providerRepository';
+import { colors } from '@/theme/colors';
+import { radius } from '@/theme/radius';
+import { spacing } from '@/theme/spacing';
+import { typography } from '@/theme/typography';
+
+import { getRoleLabel, getVerificationLabel } from '../providerLabels';
+
+type Props = {
+  businesses: ProviderBusiness[];
+  onSelect: (businessId: string) => void;
+  onOpenBuyer: () => void;
+};
+
+export function BusinessPicker({ businesses, onSelect, onOpenBuyer }: Props) {
+  return (
+    <View style={styles.container}>
+      <Text style={styles.title}>Izberi podjetje</Text>
+      <Text style={styles.description}>
+        Sodeluješ v več podjetjih. Izberi, v katerem želiš delati.
+      </Text>
+
+      <View style={styles.list}>
+        {businesses.map((business) => (
+          <Pressable
+            key={business.id}
+            onPress={() => onSelect(business.id)}
+            accessibilityRole="button"
+            accessibilityLabel={business.name}
+            style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+          >
+            <Text style={styles.icon}>🏬</Text>
+
+            <View style={styles.info}>
+              <Text style={styles.name}>{business.name}</Text>
+              {business.locationName ? (
+                <Text style={styles.meta}>{business.locationName}</Text>
+              ) : null}
+              <Text style={styles.meta}>
+                {getRoleLabel(business.role)} · {getVerificationLabel(business.verificationStatus)}
+              </Text>
+            </View>
+
+            <Text style={styles.chevron}>›</Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <Pressable onPress={onOpenBuyer} style={styles.linkButton} accessibilityRole="link">
+        <Text style={styles.link}>‹ Nazaj na odkrivanje ugodnosti</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    gap: spacing.md,
+  },
+  title: {
+    ...typography.screenTitle,
+    color: colors.text,
+  },
+  description: {
+    ...typography.bodySmall,
+    color: colors.textSecondary,
+  },
+  list: {
+    gap: spacing.md,
+    marginTop: spacing.md,
+  },
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+  },
+  pressed: {
+    opacity: 0.75,
+  },
+  icon: {
+    fontSize: 26,
+  },
+  info: {
+    flex: 1,
+    gap: spacing.xs,
+  },
+  name: {
+    ...typography.cardTitle,
+    color: colors.text,
+  },
+  meta: {
+    ...typography.caption,
+    color: colors.textSecondary,
+  },
+  chevron: {
+    fontSize: 26,
+    color: colors.textSecondary,
+  },
+  linkButton: {
+    alignSelf: 'flex-start',
+    paddingVertical: spacing.sm,
+  },
+  link: {
+    ...typography.bodySmall,
+    color: colors.primary,
+    fontWeight: '600',
+  },
+});
