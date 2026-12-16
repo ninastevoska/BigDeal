@@ -7,6 +7,7 @@ import { publicCatalogRepository } from '@/data/repositories/publicCatalogReposi
 
 import { OfferCard } from '../../components/OfferCard';
 import PromotionDetailsScreen from '../PromotionDetails/PromotionDetailsScreen';
+import ReservableDetailsScreen from '../ReservableDetails/ReservableDetailsScreen';
 import { SearchBar } from '@/shared/components/SearchBar';
 import { CategoryChip } from '@/shared/components/CategoryChip';
 import { LoadingState } from '@/shared/components/LoadingState';
@@ -19,16 +20,17 @@ import { typography } from '@/theme/typography';
 type Props = {
   category: BuyerCategory;
   onBack: () => void;
+  onStartReservation?: (offerId: string) => void; // tu se priključi rezervacija
 };
 
 type OfferFilter = 'ALL' | 'RESERVABLE' | 'PROMOTION';
 
-export default function OfferListScreen({ category, onBack }: Props) {
+export default function OfferListScreen({ category, onBack,onStartReservation }: Props) {
   const [offers, setOffers] = useState<BuyerOffer[]>([]);
   const [search, setSearch] = useState('');
   const [offerType, setOfferType] = useState<OfferFilter>('ALL');
-  const [selectedOffer, setSelectedOffer] = useState('');
   const [selectedPromotion, setSelectedPromotion] = useState<BuyerOffer | null>(null);
+  const [selectedReservable, setSelectedReservable] = useState<BuyerOffer | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
@@ -37,7 +39,7 @@ export default function OfferListScreen({ category, onBack }: Props) {
     let cancelled = false;
     setLoading(true);
     setError(false);
-    setSelectedOffer('');// Odstrani prejsnjo izbiro ponudbe
+    
 
     // Kratek zamik: Supabase ne kličemo za vsako vtipkano črko.
     const timer = setTimeout(async () => {
@@ -73,6 +75,15 @@ export default function OfferListScreen({ category, onBack }: Props) {
       <PromotionDetailsScreen
         offerId={selectedPromotion.id}
         onBack={() => setSelectedPromotion(null)}
+      />
+    );
+  }
+  if (selectedReservable) {
+    return (
+      <ReservableDetailsScreen
+        offerId={selectedReservable.id}
+        onBack={() => setSelectedReservable(null)}
+        onReserve={onStartReservation}
       />
     );
   }
@@ -145,7 +156,7 @@ export default function OfferListScreen({ category, onBack }: Props) {
                       offer={offer}
                       businessName={offer.businessName}
                       horizontal
-                      onPress={() => setSelectedOffer(offer.title)}
+                      onPress={() => setSelectedReservable(offer)}
                     />
                   ))}
                 </ScrollView>
@@ -171,12 +182,6 @@ export default function OfferListScreen({ category, onBack }: Props) {
               </>
             )}
 
-            {selectedOffer !== '' && (
-              <Text style={styles.info}>
-                Izbrana ponudba: {selectedOffer}{'\n'}
-                Podrobnosti ponudbe dodamo v naslednjem featureju.
-              </Text>
-            )}
           </View>
         )}
       </ScrollView>
@@ -234,10 +239,5 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     justifyContent: 'space-between',
     rowGap: spacing.md,
-  },
-  info: {
-    ...typography.bodySmall,
-    color: colors.primary,
-    marginTop: spacing.xl,
   },
 });

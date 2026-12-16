@@ -39,6 +39,23 @@ export type PromotionDetails = {
   countryCode: string;
 };
 
+export type BuyerPickupSlot = {
+  id: string;
+  startsAt: string;
+  endsAt: string;
+};
+
+// Skupni podatki za obe vrsti ponudb; dodatna polja potrebuje Feature 5.
+export type OfferDetails = PromotionDetails & {
+  type: 'PROMOTION' | 'RESERVABLE';
+  originalPrice: number | null;
+  discountedPrice: number | null;
+  currency: string;
+  availableQuantity: number | null;
+  maxQuantityPerUser: number | null;
+  pickupSlots: BuyerPickupSlot[];
+};
+
 type SearchOfferRow =
   Database['public']['Functions']['search_offers']['Returns'][number];
 
@@ -110,50 +127,67 @@ export const publicCatalogRepository = {
       imageUrl: row.image_path ? (urls.get(row.image_path) ?? null) : null,
     }));
   }, // pridobivanje ponudbe po idju
-  async getById(offerId: string): Promise<PromotionDetails | null> {
-      // Podrobnosti beremo iz tabel. RLS preveri javno dostopnost ponudbe.
-      const { data: offer, error } = await supabase
-        .from('offers')
-        .select(`
-          id, type, title, description, terms, discount_percentage,
-          valid_until, image_path,
-          location:business_locations (
-            id, name, street_address, city, postal_code, country_code,
-            business:businesses (id, name)
-          )
-        `)
-        .eq('id', offerId)
-        .eq('type', 'PROMOTION')
-        .maybeSingle();
-  
-      if (error) throw error;
-      if (!offer || !offer.location || !offer.location.business) return null;
-  
-      // Zasebni Storage zahteva podpisan URL. Manjkajoča slika ni napaka zaslona.
-      let imageUrl: string | null = null;
-      if (offer.image_path) {
-        const { data: image, error: imageError } = await supabase.storage
-          .from('offer-images')
-          .createSignedUrl(offer.image_path, 60 * 60);
-  
-        if (!imageError) imageUrl = image?.signedUrl ?? null;
-      }
-  
-      return {
-        id: offer.id,
-        title: offer.title,
-        description: offer.description,
-        terms: offer.terms,
-        discountPercentage: offer.discount_percentage,
-        validUntil: offer.valid_until,
-        imageUrl,
-        businessId: offer.location.business.id,
-        businessName: offer.location.business.name,
-        locationName: offer.location.name,
-        streetAddress: offer.location.street_address,
-        city: offer.location.city,
-        postalCode: offer.location.postal_code,
-        countryCode: offer.location.country_code,
-      };
-    },
+  // Ena funkcija za podrobnosti promocijske IN rezervacijske ponudbe.
+  async getById(offerId: string): Promise<OfferDetails | null> {
+    const { data: offer, error } = await supabase
+      .from('offers')
+      .select(`
+        id, type, title, description, terms, discount_percentage,
+        original_price, discounted_price, currency, valid_until, image_path,
+        inventory:offer_inventory(available_quantity, max_quantity_per_user),
+        pickup_slots(id, starts_at, ends_at, is_active),
+        location:business_locations (
+          id, name, street_address, city, postal_code, country_code,
+          business:businesses(id, name)
+        )
+      `)
+      .eq('id', offerId)
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!offer || !offer.location || !offer.location.business) return null;
+
+    // Podpisani URL za zasebni Storage; manjkajoča slika ni napaka.
+    let imageUrl: string | null = null;
+    if (offer.image_path) {
+      const { data: image, error: imageError } = await supabase.storage
+        .from('offer-images')
+        .createSignedUrl(offer.image_path, 60 * 60);
+      if (!imageError) imageUrl = image?.signedUrl ?? null;
+    }
+
+    // Prikažemo samo aktivne prihodnje termine, razvrščene po času.
+    const pickupSlots: BuyerPickupSlot[] = (offer.pickup_slots ?? [])
+      .filter(slot => slot.is_active && new Date(slot.ends_at).getTime() > Date.now())
+      .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+      .map(slot => ({
+        id: slot.id,
+        startsAt: slot.starts_at,
+        endsAt: slot.ends_at,
+      }));
+
+    return {
+      id: offer.id,
+      type: offer.type,
+      title: offer.title,
+      description: offer.description,
+      terms: offer.terms,
+      discountPercentage: offer.discount_percentage,
+      originalPrice: offer.original_price,
+      discountedPrice: offer.discounted_price,
+      currency: offer.currency,
+      validUntil: offer.valid_until,
+      imageUrl,
+      businessId: offer.location.business.id,
+      businessName: offer.location.business.name,
+      locationName: offer.location.name,
+      streetAddress: offer.location.street_address,
+      city: offer.location.city,
+      postalCode: offer.location.postal_code,
+      countryCode: offer.location.country_code,
+      availableQuantity: offer.inventory?.available_quantity ?? null,
+      maxQuantityPerUser: offer.inventory?.max_quantity_per_user ?? null,
+      pickupSlots,
+    };
+  },
 };
