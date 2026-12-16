@@ -21,6 +21,23 @@ export type BuyerOffer = {
   quantity: number | null;
   imageUrl: string | null;
 };
+// Podatki, ki jih potrebuje promocijski zaslon.
+export type PromotionDetails = {
+  id: string;
+  title: string;
+  description: string | null;
+  terms: string | null;
+  discountPercentage: number | null;
+  validUntil: string | null;
+  imageUrl: string | null;
+  businessId: string;
+  businessName: string;
+  locationName: string;
+  streetAddress: string;
+  city: string;
+  postalCode: string;
+  countryCode: string;
+};
 
 type SearchOfferRow =
   Database['public']['Functions']['search_offers']['Returns'][number];
@@ -92,5 +109,51 @@ export const publicCatalogRepository = {
       quantity: row.available_quantity ?? null,
       imageUrl: row.image_path ? (urls.get(row.image_path) ?? null) : null,
     }));
-  },
+  }, // pridobivanje ponudbe po idju
+  async getById(offerId: string): Promise<PromotionDetails | null> {
+      // Podrobnosti beremo iz tabel. RLS preveri javno dostopnost ponudbe.
+      const { data: offer, error } = await supabase
+        .from('offers')
+        .select(`
+          id, type, title, description, terms, discount_percentage,
+          valid_until, image_path,
+          location:business_locations (
+            id, name, street_address, city, postal_code, country_code,
+            business:businesses (id, name)
+          )
+        `)
+        .eq('id', offerId)
+        .eq('type', 'PROMOTION')
+        .maybeSingle();
+  
+      if (error) throw error;
+      if (!offer || !offer.location || !offer.location.business) return null;
+  
+      // Zasebni Storage zahteva podpisan URL. Manjkajoča slika ni napaka zaslona.
+      let imageUrl: string | null = null;
+      if (offer.image_path) {
+        const { data: image, error: imageError } = await supabase.storage
+          .from('offer-images')
+          .createSignedUrl(offer.image_path, 60 * 60);
+  
+        if (!imageError) imageUrl = image?.signedUrl ?? null;
+      }
+  
+      return {
+        id: offer.id,
+        title: offer.title,
+        description: offer.description,
+        terms: offer.terms,
+        discountPercentage: offer.discount_percentage,
+        validUntil: offer.valid_until,
+        imageUrl,
+        businessId: offer.location.business.id,
+        businessName: offer.location.business.name,
+        locationName: offer.location.name,
+        streetAddress: offer.location.street_address,
+        city: offer.location.city,
+        postalCode: offer.location.postal_code,
+        countryCode: offer.location.country_code,
+      };
+    },
 };
