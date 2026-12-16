@@ -43,10 +43,13 @@ export const publicCatalogRepository = {
       iconIndex: index,
     }));
   },
-//pridobivanje vseh ponudb določene kategorije
-  async getOffers(categorySlug: string): Promise<BuyerOffer[]> {
+//pridobivanje ponudb določene kategorije
+  async getOffers(categorySlug: string,search = '', type?: 'PROMOTION' | 'RESERVABLE'): Promise<BuyerOffer[]> {
+    //p_search poslje iskalni niz v supabase, p type vrsto ponudbe, če filter ni izbran je vrednost undefined, zato se uporabi privzeto iskanje brez omejitve vrste
     const { data, error } = await supabase.rpc('search_offers', {
       p_category_slug: categorySlug,
+      p_search: search.trim() || undefined,
+      p_type: type,
     });
 
     if (error) throw error;
