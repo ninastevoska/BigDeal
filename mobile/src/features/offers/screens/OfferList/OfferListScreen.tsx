@@ -6,6 +6,7 @@ import type { BuyerCategory, BuyerOffer } from '@/data/repositories/publicCatalo
 import { publicCatalogRepository } from '@/data/repositories/publicCatalogRepository';
 
 import { OfferCard } from '../../components/OfferCard';
+import PromotionDetailsScreen from '../PromotionDetails/PromotionDetailsScreen';
 import { SearchBar } from '@/shared/components/SearchBar';
 import { CategoryChip } from '@/shared/components/CategoryChip';
 import { LoadingState } from '@/shared/components/LoadingState';
@@ -27,6 +28,7 @@ export default function OfferListScreen({ category, onBack }: Props) {
   const [search, setSearch] = useState('');
   const [offerType, setOfferType] = useState<OfferFilter>('ALL');
   const [selectedOffer, setSelectedOffer] = useState('');
+  const [selectedPromotion, setSelectedPromotion] = useState<BuyerOffer | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
@@ -64,6 +66,16 @@ export default function OfferListScreen({ category, onBack }: Props) {
 
   const reservableOffers = offers.filter(offer => offer.type === 'RESERVABLE');
   const promotionOffers = offers.filter(offer => offer.type === 'PROMOTION');
+
+  // Podrobnosti pokažemo znotraj istega zaslona; iskanje in filtri ostanejo ohranjeni.
+  if (selectedPromotion) {
+    return (
+      <PromotionDetailsScreen
+        offerId={selectedPromotion.id}
+        onBack={() => setSelectedPromotion(null)}
+      />
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -152,7 +164,7 @@ export default function OfferListScreen({ category, onBack }: Props) {
                       key={offer.id}
                       offer={offer}
                       businessName={offer.businessName}
-                      onPress={() => setSelectedOffer(offer.title)}
+                      onPress={() => setSelectedPromotion(offer)}
                     />
                   ))}
                 </View>
