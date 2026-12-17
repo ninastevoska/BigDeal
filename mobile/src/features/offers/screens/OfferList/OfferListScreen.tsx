@@ -31,6 +31,7 @@ import { typography } from '@/theme/typography';
 type Props = {
   category: BuyerCategory;
   onBack: () => void;
+  onStartReservation?: (offerId: string) => void;
 };
 
 type OfferFilter = 'ALL' | 'RESERVABLE' | 'PROMOTION';
@@ -43,6 +44,7 @@ type ConfirmedReservation = {
 export default function OfferListScreen({
   category,
   onBack,
+  onStartReservation,
 }: Props) {
   const [offers, setOffers] = useState<BuyerOffer[]>([]);
   const [search, setSearch] = useState('');
@@ -165,7 +167,7 @@ export default function OfferListScreen({
           setSelectedReservable(null);
           setRefreshVersion(version => version + 1);
         }}
-        onReserve={setReservationOfferId}
+        onReserve={onStartReservation ?? setReservationOfferId}
       />
     );
   }
@@ -293,8 +295,6 @@ const styles = StyleSheet.create({
   },
 
   backButton: {
-    // Začasni odmik zaradi naslova Expo Starter iz trenutne predloge.
-    marginTop: 60,
     paddingVertical: 12,
     alignSelf: 'flex-start',
   },
