@@ -1,5 +1,4 @@
-
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Image,
   Platform,
@@ -58,6 +57,15 @@ export default function ReservationConfirmationScreen({
   const [reservationUnavailable, setReservationUnavailable] =
     useState(false);
 
+  const [currentTime, setCurrentTime] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentTime(Date.now());
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, []);
   const qrSize = Math.min(220, Math.max(100, width - 112));
 
   const address = [
@@ -69,7 +77,7 @@ export default function ReservationConfirmationScreen({
 
   const isActive =
     reservation.status === 'CONFIRMED' &&
-    new Date(reservation.expiresAt).getTime() > Date.now() &&
+    new Date(reservation.expiresAt).getTime() > currentTime &&
     !reservationUnavailable;
 
   // Prva potrditev že vsebuje veljaven žeton.
