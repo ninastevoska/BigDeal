@@ -1,8 +1,9 @@
-
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { BuyerOffer } from '@/data/repositories/publicCatalogRepository';
+
+import { AppIcon } from '@/shared/components/AppIcon';
 import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
 import { radius } from '@/theme/radius';
@@ -19,44 +20,80 @@ function formatPrice(price: number) {
   return price.toFixed(2).replace('.', ',') + ' €';
 }
 
-export function OfferCard({ offer, businessName, onPress,horizontal = false }: Props) {
-
-  const isPromotion = offer.type === 'PROMOTION';
+function OfferImage({
+  imageUrl,
+  isPromotion,
+}: {
+  imageUrl: string | null;
+  isPromotion: boolean;
+}) {
   const [imageFailed, setImageFailed] = useState(false);
 
-  useEffect(() => {
-    setImageFailed(false);
-  }, [offer.imageUrl]);
+  if (imageUrl && !imageFailed) {
+    return (
+      <Image
+        source={{ uri: imageUrl }}
+        style={styles.image}
+        resizeMode="cover"
+        onError={() => setImageFailed(true)}
+      />
+    );
+  }
+
+  return (
+    <View
+      testID="offer-image-placeholder"
+      style={styles.placeholder}
+    >
+      <AppIcon
+        name={isPromotion ? 'tag' : 'shopping-bag'}
+        size={36}
+        color={isPromotion ? colors.mapPromotion : colors.primary}
+      />
+    </View>
+  );
+}
+
+export function OfferCard({
+  offer,
+  businessName,
+  onPress,
+  horizontal = false,
+}: Props) {
+  const isPromotion = offer.type === 'PROMOTION';
 
   return (
     <Pressable
-        style={[
-            styles.card,
-            horizontal && styles.horizontalCard,
-            isPromotion && styles.promotionCard
-        ]}
-        onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={offer.title}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.card,
+        horizontal && styles.horizontalCard,
+        isPromotion && styles.promotionCard,
+        pressed && styles.pressed,
+      ]}
     >
-      <View style={[styles.imageBox, isPromotion && styles.promotionImage]}>
-
-        {offer.imageUrl && !imageFailed ? (
-          <Image
-            source={{ uri: offer.imageUrl }}
-            style={styles.image}
-            onError={() => setImageFailed(true)}
-          />
-        ) : (
-          <Text style={styles.placeholder}>🛍️</Text>
-        )}
-
+      <View
+        style={[
+          styles.imageBox,
+          isPromotion && styles.promotionImage,
+        ]}
+      >
+        <OfferImage
+          key={offer.imageUrl}
+          imageUrl={offer.imageUrl}
+          isPromotion={isPromotion}
+        />
       </View>
 
       <View style={styles.content}>
-
         {offer.discountPercentage !== null && (
-          <Text style={styles.discount}>
-            -{offer.discountPercentage} %
-          </Text>
+          <View style={styles.discountBadge}>
+            <Text style={styles.discount}>
+              -{offer.discountPercentage} %
+            </Text>
+          </View>
         )}
 
         <Text style={styles.title}>
@@ -68,41 +105,47 @@ export function OfferCard({ offer, businessName, onPress,horizontal = false }: P
         </Text>
 
         {isPromotion ? (
-
           <Text style={styles.promotionText}>
             Akcija v trgovini
           </Text>
-
         ) : (
-
-          <View>
-            <Text style={styles.price}>
-              {offer.discountedPrice !== null
-                ? formatPrice(offer.discountedPrice)
-                : 'Cena ni določena'}
-            </Text>
-
-            {offer.originalPrice !== null && (
-              <Text style={styles.oldPrice}>
-                {formatPrice(offer.originalPrice)}
+          <View style={styles.priceSection}>
+            <View style={styles.priceRow}>
+              <Text style={styles.price}>
+                {offer.discountedPrice !== null
+                  ? formatPrice(offer.discountedPrice)
+                  : 'Cena ni določena'}
               </Text>
-            )}
 
-            <Text style={styles.quantity}>
-              {offer.quantity === 0 ? 'Razprodano' : `Na zalogi: ${offer.quantity ?? 0}`}
-            </Text>
+              {offer.originalPrice !== null && (
+                <Text style={styles.oldPrice}>
+                  {formatPrice(offer.originalPrice)}
+                </Text>
+              )}
+            </View>
+
+            <View style={styles.stockRow}>
+              <View
+                style={[
+                  styles.stockDot,
+                  offer.quantity === 0 && styles.soldOutDot,
+                ]}
+              />
+
+              <Text style={styles.quantity}>
+                {offer.quantity === 0
+                  ? 'Razprodano'
+                  : `Na zalogi: ${offer.quantity ?? 0}`}
+              </Text>
+            </View>
           </View>
-
         )}
-
       </View>
-
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-
   card: {
     width: '48%',
     backgroundColor: colors.surface,
@@ -112,21 +155,33 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
 
+  horizontalCard: {
+    width: 220,
+  },
+
   promotionCard: {
     width: '100%',
     flexDirection: 'row',
+    alignItems: 'stretch',
+  },
+
+  pressed: {
+    opacity: 0.8,
   },
 
   imageBox: {
-    height: 110,
+    height: 126,
     backgroundColor: colors.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
 
   promotionImage: {
     width: 110,
-    height: 140,
+    height: 'auto',
+    minHeight: 128,
+    backgroundColor: '#F4D9BD',
   },
 
   image: {
@@ -135,7 +190,10 @@ const styles = StyleSheet.create({
   },
 
   placeholder: {
-    fontSize: 36,
+    flex: 1,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 
   content: {
@@ -144,14 +202,18 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
 
+  discountBadge: {
+    backgroundColor: colors.accentSoft,
+    alignSelf: 'flex-start',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.sm,
+  },
+
   discount: {
     ...typography.caption,
     color: colors.primary,
     fontWeight: '700',
-    backgroundColor: colors.accent,
-    alignSelf: 'flex-start',
-    padding: spacing.xs,
-    borderRadius: radius.xs,
   },
 
   title: {
@@ -166,7 +228,20 @@ const styles = StyleSheet.create({
 
   promotionText: {
     ...typography.bodySmall,
-    color: colors.primary,
+    color: colors.mapPromotion,
+    marginTop: spacing.xs,
+  },
+
+  priceSection: {
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+  },
+
+  priceRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
   },
 
   price: {
@@ -180,12 +255,25 @@ const styles = StyleSheet.create({
     textDecorationLine: 'line-through',
   },
 
+  stockRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+
+  stockDot: {
+    width: 7,
+    height: 7,
+    borderRadius: radius.full,
+    backgroundColor: colors.success,
+  },
+
+  soldOutDot: {
+    backgroundColor: colors.error,
+  },
+
   quantity: {
     ...typography.caption,
     color: colors.textSecondary,
-    marginTop: spacing.sm,
   },
-  horizontalCard: {
-  width: 220,
-    },
 });

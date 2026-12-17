@@ -34,6 +34,7 @@ import {
   formatPickupDate,
   formatPickupInterval,
 } from '../../reservationFormatters';
+import { AppIcon } from '@/shared/components/AppIcon';
 
 type Props = {
   reservation: BuyerReservation;
@@ -120,7 +121,7 @@ export default function ReservationConfirmationScreen({
           accessibilityLabel="Nazaj na ponudbe"
           style={styles.backButton}
         >
-          <Text style={styles.backIcon}>←</Text>
+          <AppIcon name="arrow-left" color={colors.primary} />
         </Pressable>
 
         <Text style={styles.headerTitle}>
@@ -131,7 +132,7 @@ export default function ReservationConfirmationScreen({
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.successSection}>
           <View style={styles.successIcon}>
-            <Text style={styles.checkmark}>✓</Text>
+            <AppIcon name="check" size={48} color={colors.primary} />
           </View>
 
           <Text style={styles.successTitle}>
@@ -230,7 +231,7 @@ export default function ReservationConfirmationScreen({
                 />
               ) : (
                 <View style={styles.imagePlaceholder}>
-                  <Text style={styles.placeholderIcon}>🛍️</Text>
+                  <AppIcon name="shopping-bag" size={30} color={colors.primary} />
                 </View>
               )}
 
@@ -249,7 +250,7 @@ export default function ReservationConfirmationScreen({
 
             <View style={styles.detailRow}>
               <View style={styles.detailIcon}>
-                <Text>📅</Text>
+                <AppIcon name="calendar-days" size={20} color={colors.primary} />
               </View>
 
               <View style={styles.detailInfo}>
@@ -274,7 +275,7 @@ export default function ReservationConfirmationScreen({
 
             <View style={styles.detailRow}>
               <View style={styles.detailIcon}>
-                <Text>📍</Text>
+                <AppIcon name="map-pin" size={20} color={colors.primary} />
               </View>
 
               <View style={styles.detailInfo}>

@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { ProviderBusiness } from '@/data/repositories/providerRepository';
+import { AppIcon } from '@/shared/components/AppIcon';
 import { colors } from '@/theme/colors';
 import { radius } from '@/theme/radius';
 import { spacing } from '@/theme/spacing';
@@ -31,7 +32,9 @@ export function BusinessPicker({ businesses, onSelect, onOpenBuyer }: Props) {
             accessibilityLabel={business.name}
             style={({ pressed }) => [styles.card, pressed && styles.pressed]}
           >
-            <Text style={styles.icon}>🏬</Text>
+            <View style={styles.icon}>
+              <AppIcon name="store" size={26} color={colors.primary} />
+            </View>
 
             <View style={styles.info}>
               <Text style={styles.name}>{business.name}</Text>
@@ -43,7 +46,7 @@ export function BusinessPicker({ businesses, onSelect, onOpenBuyer }: Props) {
               </Text>
             </View>
 
-            <Text style={styles.chevron}>›</Text>
+            <AppIcon name="chevron-right" size={22} color={colors.textSecondary} />
           </Pressable>
         ))}
       </View>
@@ -85,7 +88,10 @@ const styles = StyleSheet.create({
     opacity: 0.75,
   },
   icon: {
-    fontSize: 26,
+    width: 44, height: 44,
+    borderRadius: radius.md,
+    backgroundColor: colors.accentSoft,
+    alignItems: 'center', justifyContent: 'center',
   },
   info: {
     flex: 1,
@@ -97,10 +103,6 @@ const styles = StyleSheet.create({
   },
   meta: {
     ...typography.caption,
-    color: colors.textSecondary,
-  },
-  chevron: {
-    fontSize: 26,
     color: colors.textSecondary,
   },
   linkButton: {
