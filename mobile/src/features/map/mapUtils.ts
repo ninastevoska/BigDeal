@@ -1,13 +1,15 @@
-import type {
-  MapCoordinates,
-  MapQuery,
-} from '@/data/repositories/buyerMapRepository';
+import { colors } from '@/theme/colors';
 
 import type {
   MapArea,
   MapFilterValues,
 } from './mapTypes';
 
+import type {
+  MapCoordinates,
+  MapLocationKind,
+  MapQuery,
+} from '@/data/repositories/buyerMapRepository';
 export const MAP_AREAS: MapArea[] = [
   {
     id: 'maribor',
@@ -128,4 +130,42 @@ export function coordinatesEqual(
     Math.abs(first.latitude - second.latitude) < tolerance &&
     Math.abs(first.longitude - second.longitude) < tolerance
   );
+}
+
+export const MAP_PIN_PATH =
+  'M20 48C16 42 3 28 3 20A17 17 0 1 1 37 20C37 28 24 42 20 48Z';
+
+export function getMapMarkerAppearance(kind: MapLocationKind) {
+  switch (kind) {
+    case 'RESERVABLE':
+      return {
+        color: colors.mapReservable,
+        label: 'Rezervacijske',
+        paths: [
+          'M13 16H27L28 30H12L13 16Z',
+          'M16 16V13A4 4 0 0 1 24 13V16',
+        ],
+      };
+
+    case 'PROMOTION':
+      return {
+        color: colors.mapPromotion,
+        label: 'Promocijske',
+        paths: [
+          'M11 12H20L29 21L20 30L11 21Z',
+          'M15 16H15.1',
+        ],
+      };
+
+    case 'MIXED':
+      return {
+        color: colors.mapMixed,
+        label: 'Obe vrsti',
+        paths: [
+          'M11 17L14 11H26L29 17H11Z',
+          'M13 17V30H27V17',
+          'M18 30V23H23V30',
+        ],
+      };
+  }
 }

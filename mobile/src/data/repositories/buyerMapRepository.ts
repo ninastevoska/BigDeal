@@ -1,3 +1,4 @@
+
 import { supabase } from '@/data/supabase/client';
 import type { Database } from '@/data/supabase/database.types';
 import type { BuyerOffer } from '@/data/repositories/publicCatalogRepository';
@@ -8,6 +9,8 @@ export type MapCoordinates = {
 };
 
 export type MapOfferType = 'RESERVABLE' | 'PROMOTION';
+
+export type MapLocationKind = MapOfferType | 'MIXED';
 
 export type MapQuery = {
   center: MapCoordinates;
@@ -26,6 +29,7 @@ export type MapLocation = MapCoordinates & {
   city: string;
   distanceMeters: number;
   activeOfferCount: number;
+  offerKind: MapLocationKind;
 };
 
 export type MapOffer = BuyerOffer & {
@@ -55,7 +59,8 @@ function buildLocationParams(query: MapQuery) {
 
 function toMapLocation(
   row: MapLocationRow | SearchOfferRow,
-  activeOfferCount: number
+  activeOfferCount: number,
+  offerKind: MapLocationKind
 ): MapLocation {
   return {
     id: row.location_id,
@@ -68,11 +73,10 @@ function toMapLocation(
     longitude: row.longitude,
     distanceMeters: row.distance_meters,
     activeOfferCount,
+    offerKind,
   };
 }
 
-// Rezultate pridobimo po straneh, saj RPC omejuje
-// največje število ponudb v posameznem odgovoru.
 async function searchOffers(
   query: MapQuery,
   businessId?: string
@@ -105,22 +109,28 @@ async function searchOffers(
   return rows;
 }
 
-// Več ponudb iste poslovalnice predstavimo z enim označevalnikom.
-function groupOffersByLocation(
-  rows: SearchOfferRow[]
+// Če poslovalnica ponuja obe vrsti ponudb,
+// jo označimo kot mešano, brez podvajanja označevalnikov.
+function mergeLocations(
+  items: MapLocation[]
 ): MapLocation[] {
   const locations = new Map<string, MapLocation>();
 
-  for (const row of rows) {
-    const existing = locations.get(row.location_id);
+  for (const item of items) {
+    const existing = locations.get(item.id);
 
     if (existing) {
-      existing.activeOfferCount += 1;
+      locations.set(item.id, {
+        ...existing,
+        activeOfferCount:
+          existing.activeOfferCount + item.activeOfferCount,
+        offerKind:
+          existing.offerKind === item.offerKind
+            ? existing.offerKind
+            : 'MIXED',
+      });
     } else {
-      locations.set(
-        row.location_id,
-        toMapLocation(row, 1)
-      );
+      locations.set(item.id, item);
     }
   }
 
@@ -129,8 +139,33 @@ function groupOffersByLocation(
   );
 }
 
-// Slike so shranjene v zasebnem Storage bucketu.
-// Če podpisanega URL-ja ni mogoče pridobiti, ponudbo vseeno prikažemo.
+function groupOffersByLocation(
+  rows: SearchOfferRow[]
+): MapLocation[] {
+  return mergeLocations(
+    rows.map(row => toMapLocation(row, 1, row.type))
+  );
+}
+
+async function getLocationsForType(
+  query: MapQuery,
+  type: MapOfferType
+): Promise<MapLocation[]> {
+  const { data, error } = await supabase.rpc(
+    'get_map_locations',
+    {
+      ...buildLocationParams(query),
+      p_type: type,
+    }
+  );
+
+  if (error) throw error;
+
+  return (data ?? []).map(row =>
+    toMapLocation(row, row.active_offer_count, type)
+  );
+}
+
 async function getImageUrls(
   rows: SearchOfferRow[]
 ): Promise<Map<string, string>> {
@@ -169,24 +204,28 @@ export const buyerMapRepository = {
   async getLocations(
     query: MapQuery
   ): Promise<MapLocation[]> {
-    // RPC za zemljevid ne podpira besedilnega iskanja,
-    // zato pri iskalnem nizu združimo najdene ponudbe po lokacijah.
     if (query.search?.trim()) {
       const rows = await searchOffers(query);
 
       return groupOffersByLocation(rows);
     }
 
-    const { data, error } = await supabase.rpc(
-      'get_map_locations',
-      buildLocationParams(query)
-    );
+    // Ob izbranem filtru potrebujemo samo eno poizvedbo.
+    if (query.type) {
+      return getLocationsForType(query, query.type);
+    }
 
-    if (error) throw error;
+    // Pri vseh ponudbah pridobimo obe vrsti vzporedno,
+    // nato združimo rezultate po poslovalnicah.
+    const [reservable, promotional] = await Promise.all([
+      getLocationsForType(query, 'RESERVABLE'),
+      getLocationsForType(query, 'PROMOTION'),
+    ]);
 
-    return (data ?? []).map(row =>
-      toMapLocation(row, row.active_offer_count)
-    );
+    return mergeLocations([
+      ...reservable,
+      ...promotional,
+    ]);
   },
 
   async getOffers(
@@ -198,8 +237,6 @@ export const buyerMapRepository = {
       location?.businessId
     );
 
-    // Podjetje ima lahko več poslovalnic.
-    // Prikažemo samo ponudbe izbrane poslovalnice.
     const matchingRows = location
       ? rows.filter(row => row.location_id === location.id)
       : rows;
