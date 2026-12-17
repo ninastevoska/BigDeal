@@ -1,3 +1,4 @@
+
 # BigDeal
 
 **Mobilna aplikacija za odkrivanje ugodnih lokalnih ponudb**
@@ -15,68 +16,177 @@ Prototip uporablja demonstracijske podatke in predstavlja osnovo za nadaljnji ra
 ## Tehnologije
 
 - **Mobilna aplikacija:** React Native, Expo, TypeScript, Expo Router
-- **Zaledni sistem:** Java 21, Spring Boot, REST API
-- **Podatkovna baza :** PostgreSQL
-- **Dodatne integracije:** zemljevidi, QR-kode, obvestila in shranjevanje fotografij
+- **Zaledni sistem:** Supabase (Backend as a Service)
+- **Podatkovna baza:** PostgreSQL, PostGIS
+- **Avtentikacija:** Supabase Auth
+- **Nadzor dostopa:** Row Level Security (RLS)
+- **Zaledna poslovna logika:** PostgreSQL Functions (RPC)
+- **Shranjevanje datotek:** Supabase Storage
+- **Razvojno okolje:** Node.js, npm, Docker, Supabase CLI
+- **Predvidene dodatne integracije:** zemljevidi, navigacija, QR-kode in obvestila
 
 ## Struktura projekta
 
 ```text
 BigDeal/
 ├── mobile/           
-├── supabase/         # Konfiguracija in SQL migracije
+├── supabase/         # Konfiguracija, SQL migracije in demo podatki
 ├── docs/             # Interaktivni prototip (GitHub Pages)
-├── dokumentacija/    
-├── scripts/          # Pomožne razvojne skripte
-├── package.json
+├── dokumentacija/   
+├── scripts/          
+├── package.json      
 └── README.md
 ```
 
 ## Namestitev in zagon
 
-**Predpogoji:** Node.js in npm.
+### 1. Predpogoji
 
-1. Kloniraj repozitorij:
+- [Git](https://git-scm.com/downloads)
+- [Node.js 22](https://nodejs.org/) in npm
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) za lokalni Supabase
+- Expo Go ali ustrezno razvojno okolje za testiranje na mobilni napravi
 
-```bash
+### 2. Pridobitev projekta
+
+```powershell
 git clone https://github.com/ninastevoska/BigDeal.git
 cd BigDeal
 ```
 
-2. Namesti odvisnosti mobilne aplikacije:
+Če je projekt že prenesen, na veji `main` pridobimo najnovejše spremembe:
 
-```bash
+```powershell
+git pull --ff-only origin main
+```
+
+### 3. Namestitev razvojnih odvisnosti
+
+V korenski mapi projekta izvedemo:
+
+```powershell
+npm ci
+```
+
+S tem se namesti tudi projektna različica Supabase CLI.
+
+### 4. Zagon lokalnega zalednega sistema
+
+Zaženemo Docker Desktop in v korenski mapi projekta izvedemo:
+
+```powershell
+npm run supabase:start
+npx supabase migration up
+npm run supabase:status
+```
+
+Ob prvem zagonu se prenesejo potrebne Docker slike in vzpostavi lokalno okolje Supabase.
+
+| Storitev | Lokalni naslov |
+|---|---|
+| Supabase Studio | http://127.0.0.1:54323 |
+| Supabase API | http://127.0.0.1:54321 |
+| PostgreSQL | 127.0.0.1:54322 |
+| Mailpit | http://127.0.0.1:54324 |
+
+### 5. Konfiguracija mobilne aplikacije
+
+```powershell
 cd mobile
-npm install
+npm ci
 ```
 
-3. Zaženi razvojni strežnik:
+Ustvarimo lokalno konfiguracijsko datoteko, če še ne obstaja:
 
-```bash
-npx expo start
+```powershell
+if (-not (Test-Path .env.local)) {
+    Copy-Item .env.example .env.local
+}
 ```
 
-Aplikacijo lahko zaženeš v podprtem emulatorju ali na fizični napravi. Za zagon spletne različice uporabi:
+V datoteko `mobile/.env.local` vpišemo:
 
-```bash
+```dotenv
+EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=VAS_LOKALNI_JAVNI_KLJUC
+```
+
+Javni ključ pridobimo iz izpisa ukaza `npm run supabase:status`, izvedenega v korenski mapi projekta.
+
+Datoteke `.env.local` ne vključujemo v Git. Mobilna aplikacija ne sme uporabljati zasebnega oziroma service_role ključa.
+
+### 6. Zagon aplikacije
+
+V mapi `mobile/` zaženemo:
+
+```powershell
+npm start
+```
+
+Za neposreden zagon posamezne različice uporabimo:
+
+```powershell
+# Spletna različica
 npm run web
+
+# Android
+npm run android
+
+# iOS (macOS)
+npm run ios
 ```
 
-### Preverjanje kode in testnih podatkov
+Pri uporabi fizičnega telefona ali emulatorja moramo naslov Supabase API prilagoditi napravi. Naslov `127.0.0.1` na telefonu ne kaže na razvojni računalnik.
 
-Preverjanje TypeScript kode izvedi v mapi `mobile/`:
+### Uporaba oblačnega okolja Supabase
 
-```bash
+Namesto lokalnega okolja lahko aplikacijo povežemo tudi z oblačno razvojno bazo Supabase.
+
+V datoteki `mobile/.env.local` nastavimo URL razvojnega projekta in pripadajoči javni ključ:
+
+```dotenv
+EXPO_PUBLIC_SUPABASE_URL=https://PROJECT_REF.supabase.co
+EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=VAS_JAVNI_KLJUC
+```
+
+Za uporabo oblačnega okolja Docker Desktop in lokalni Supabase nista potrebna. Oblačna baza mora imeti izvedene ustrezne migracije.
+
+Spremembe skupne oblačne baze izvajamo po predhodnem dogovoru ekipe.
+
+## Demonstracijski podatki
+
+Demonstracijski podatki za lokalno razvojno okolje so shranjeni v datoteki `supabase/seed.sql`.
+
+Za ponovno vzpostavitev lokalne baze in nalaganje demonstracijskih podatkov iz korenske mape izvedemo:
+
+```powershell
+npm run supabase:reset
+```
+
+**Pozor:** ukaz izbriše obstoječe lokalne podatke, ponovno izvede migracije in naloži demonstracijske podatke.
+
+Informacije o demonstracijskih uporabniških računih so navedene v dokumentaciji zalednega API-ja.
+
+## Preverjanje delovanja
+
+V mapi `mobile/` izvedemo:
+
+```powershell
 npx tsc --noEmit
+npm run test:connection
 ```
 
-Preverjanje testnih podatkov izvedi iz korenske mape projekta:
+Prvi ukaz preveri pravilnost TypeScript kode, drugi pa povezavo s Supabase in dostop do kategorij.
 
-```bash
-node scripts/validateMockData.cjs
+## Zaustavitev lokalnega okolja
+
+Razvojni strežnik Expo zaustavimo s kombinacijo `Ctrl + C`.
+
+V korenski mapi projekta nato izvedemo:
+
+```powershell
+npm run supabase:stop
 ```
-
-Trenutna različica mobilne aplikacije uporablja lokalne demonstracijske podatke. Povezava z zalednim sistemom je predvidena v nadaljnjem razvoju.
 
 ## Dokumentacija
 
@@ -85,3 +195,8 @@ Trenutna različica mobilne aplikacije uporablja lokalne demonstracijske podatke
 - [Arhitektura sistema](dokumentacija/03-arhitektura.md)
 - [Podatkovni model](dokumentacija/04-podatkovni-model.md)
 - [Pravila razvoja](dokumentacija/05-pravila-razvoja.md)
+- [Uporabniška izkušnja in navigacija](dokumentacija/06-ux-navigacija.md)
+- [Načrt razvoja](dokumentacija/07-nacrt-razvoja.md)
+- [Vizija in funkcionalne zahteve](dokumentacija/08-vizija-in-funkcionalne-zahteve.md)
+- [Vzpostavitev razvojnega okolja](dokumentacija/09-vzpostavitev-razvojnega-okolja.md)
+- [Zaledni API](dokumentacija/10-api.md)
