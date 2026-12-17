@@ -10,6 +10,7 @@ import { ThemedView } from '../themed-view';
 // Navigacija Expo Routerja in brskalnik sta nadomeščena s preprostimi
 // komponentami, da preverimo samo nastavitve zavihkov in povezav.
 const mockOpenBrowserAsync = jest.fn<(url: string, options?: unknown) => Promise<unknown>>();
+const mockRouter = { push: jest.fn() };
 let mockColorScheme: 'light' | 'dark' = 'light';
 
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
@@ -29,6 +30,16 @@ jest.mock('expo-router', () => {
     DarkTheme: { dark: true },
     DefaultTheme: { dark: false },
     ThemeProvider: ({ children }: { children: ReactNode }) => <MockView>{children}</MockView>,
+    useRouter: () => mockRouter,
+    // Stack izriše imena svojih zaslonov, da preverimo, katere poti obstajajo.
+    Stack: Object.assign(
+      ({ children }: { children: ReactNode }) => <MockView testID="stack">{children}</MockView>,
+      {
+        Screen: ({ name, options }: { name: string; options?: { title?: string } }) => (
+          <MockText>{`zaslon:${name}${options?.title ? `:${options.title}` : ''}`}</MockText>
+        ),
+      }
+    ),
     Link: ({ href, onPress, children }: { href: string; onPress: (event: unknown) => void; children: ReactNode }) => (
       <MockPressable
         accessibilityRole="link"
@@ -164,41 +175,80 @@ describe('ExternalLink', () => {
 });
 
 describe('Zavihki aplikacije', () => {
-  it('na telefonu prikažeta zavihka Domov in Ponudnik', async () => {
+  it('na telefonu prikažejo zavihke Domov, Zemljevid, Rezervacije in Profil', async () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const AppTabs = require('../app-tabs').default;
     await render(<AppTabs />);
 
     expect(screen.getByTestId('tab-index')).toHaveTextContent('Domov');
-    expect(screen.getByTestId('tab-provider')).toHaveTextContent('Ponudnik');
+    expect(screen.getByTestId('tab-map')).toHaveTextContent('Zemljevid');
+    expect(screen.getByTestId('tab-reservations')).toHaveTextContent('Rezervacije');
+    expect(screen.getByTestId('tab-profile')).toHaveTextContent('Profil');
   });
 
-  it('na spletu zavihka vodita na / in /provider', async () => {
+  it('na spletu zavihki vodijo na /, /map, /reservations in /profile', async () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const AppTabs = require('../app-tabs.web').default;
     await render(<AppTabs />);
 
-    expect(screen.getByTestId('tab-home-/')).toHaveTextContent('Domov');
-    expect(screen.getByTestId('tab-provider-/provider')).toHaveTextContent('Ponudnik');
+    expect(screen.getByTestId('tab-home-/')).toHaveTextContent(/Domov/);
+    expect(screen.getByTestId('tab-map-/map')).toHaveTextContent(/Zemljevid/);
+    expect(screen.getByTestId('tab-reservations-/reservations')).toHaveTextContent(/Rezervacije/);
+    expect(screen.getByTestId('tab-profile-/profile')).toHaveTextContent(/Profil/);
   });
 
-  it('osnovna postavitev prikaže zavihke in zadrži začetni zaslon', async () => {
+  it('glavna postavitev ima kupčeve zavihke in ponudnikov zaslon ter zadrži začetni zaslon', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const SplashScreen = require('expo-splash-screen');
+    let RootLayout: () => React.JSX.Element = () => <View />;
+    jest.isolateModules(() => {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      RootLayout = require('@/app/_layout').default;
+    });
+
+    await render(<RootLayout />);
+
+    expect(screen.getByText('zaslon:(tabs)')).toBeOnTheScreen();
+    expect(screen.getByText('zaslon:provider:Ponudnik')).toBeOnTheScreen();
+    expect(SplashScreen.preventAutoHideAsync).toHaveBeenCalled();
+  });
+
+  it('postavitev kupca prikaže glavo in zavihke', async () => {
     jest.doMock('@/components/app-tabs', () => ({
       __esModule: true,
       default: () => <Text>Zavihki</Text>,
     }));
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const SplashScreen = require('expo-splash-screen');
-    let TabLayout: () => React.JSX.Element = () => <View />;
-    jest.isolateModules(() => {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      TabLayout = require('@/app/_layout').default;
-    });
+    const BuyerTabsLayout = require('@/app/(tabs)/_layout').default;
 
-    await render(<TabLayout />);
+    await render(<BuyerTabsLayout />);
 
+    expect(screen.getByText('BigDeal.')).toBeOnTheScreen();
     expect(screen.getByText('Zavihki')).toBeOnTheScreen();
-    expect(SplashScreen.preventAutoHideAsync).toHaveBeenCalled();
+  });
+
+  it('gumb Ponudnik v glavi odpre ponudnikov del', async () => {
+    const user = userEvent.setup();
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const BuyerHeader = require('@/shared/components/BuyerHeader').default;
+    await render(<BuyerHeader />);
+
+    await user.press(screen.getByRole('button', { name: 'Odpri ponudnikov del' }));
+
+    expect(mockRouter.push).toHaveBeenCalledWith('/provider');
+  });
+
+  it.each([
+    ['map', 'Zemljevid'],
+    ['reservations', 'Rezervacije'],
+    ['profile', 'Profil'],
+  ])('zavihek %s zaenkrat prikaže zaslon v pripravi', async (route, title) => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const Tab = require(`@/app/(tabs)/${route}`).default;
+    await render(<Tab />);
+
+    expect(screen.getByText(title)).toBeOnTheScreen();
+    expect(screen.getByText('Zaslon je v pripravi. Funkcionalnost bo dodala ekipa.')).toBeOnTheScreen();
   });
 
   it('pot /provider odpre ponudnikov način', async () => {
