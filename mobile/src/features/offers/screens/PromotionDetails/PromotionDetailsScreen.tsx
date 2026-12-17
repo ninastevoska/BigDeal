@@ -19,6 +19,7 @@ import {
 } from '@/data/repositories/publicCatalogRepository';
 import { LoadingState } from '@/shared/components/LoadingState';
 import { EmptyState } from '@/shared/components/EmptyState';
+import { AppIcon } from '@/shared/components/AppIcon';
 import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
 import { radius } from '@/theme/radius';
@@ -72,7 +73,7 @@ export default function PromotionDetailsScreen({ offerId, onBack }: Props) {
           try {
             const { data: { user } } = await supabase.auth.getUser();
             if (active && user) {
-                //promise all izvede dve neodvisni poizvedbi vzporedno
+              //promise all izvede dve neodvisni poizvedbi vzporedno
               const [favorite, business] = await Promise.all([
                 supabase.from('saved_offers') //ali ima uporabnik ponudbo shranjeno
                   .select('offer_id')
@@ -104,7 +105,7 @@ export default function PromotionDetailsScreen({ offerId, onBack }: Props) {
     load();
     return () => { active = false; };
   }, [offerId]);
-// shranjevanje ponudbe in odstranjevanje ponudbe iz shranjenih
+  // shranjevanje ponudbe in odstranjevanje ponudbe iz shranjenih
   async function toggleSaved() {
     if (!offer) return;
     try {
@@ -113,13 +114,13 @@ export default function PromotionDetailsScreen({ offerId, onBack }: Props) {
         setMessage('Za shranjevanje ponudbe se prijavi.');
         return;
       }
-//dodajanje ali brisanje zapisa - brisanje povezave med uporabnikom in ponudbo
+      //dodajanje ali brisanje zapisa - brisanje povezave med uporabnikom in ponudbo
       const result = saved
         ? await supabase.from('saved_offers').delete()
-            .eq('user_id', user.id).eq('offer_id', offer.id)
+          .eq('user_id', user.id).eq('offer_id', offer.id)
         : await supabase.from('saved_offers').insert({
-            user_id: user.id, offer_id: offer.id,
-          });
+          user_id: user.id, offer_id: offer.id,
+        });
       if (result.error) throw result.error;
       setSaved(!saved);
       setMessage(saved ? 'Ponudba je odstranjena iz shranjenih.' : 'Ponudba je shranjena.');
@@ -139,10 +140,10 @@ export default function PromotionDetailsScreen({ offerId, onBack }: Props) {
 
       const result = following
         ? await supabase.from('favorite_businesses').delete()
-            .eq('user_id', user.id).eq('business_id', offer.businessId)
+          .eq('user_id', user.id).eq('business_id', offer.businessId)
         : await supabase.from('favorite_businesses').insert({
-            user_id: user.id, business_id: offer.businessId,
-          });
+          user_id: user.id, business_id: offer.businessId,
+        });
       if (result.error) throw result.error;
       setFollowing(!following);
       setMessage(following ? 'Trgovini ne slediš več.' : 'Zdaj slediš trgovini.');
@@ -166,7 +167,7 @@ export default function PromotionDetailsScreen({ offerId, onBack }: Props) {
 
   const fullAddress = offer
     ? [offer.streetAddress, offer.postalCode, offer.city, offer.countryCode]
-        .filter(Boolean).join(', ')
+      .filter(Boolean).join(', ')
     : '';
 
   async function openDirections() {
@@ -210,14 +211,14 @@ export default function PromotionDetailsScreen({ offerId, onBack }: Props) {
         <View style={styles.hero}>
           <View style={styles.topRow}>
             <Pressable style={styles.roundButton} onPress={onBack} accessibilityLabel="Nazaj">
-              <Text style={styles.roundText}>‹</Text>
+              <AppIcon name="chevron-left" color={colors.primary} />
             </Pressable>
             <View style={styles.topActions}>
               <Pressable style={styles.roundButton} onPress={shareOffer} accessibilityLabel="Deli ponudbo">
-                <Text style={styles.roundText}>↗</Text>
+                <AppIcon name="share" size={22} color={colors.primary} />
               </Pressable>
-              <Pressable style={styles.roundButton} onPress={toggleSaved} accessibilityLabel="Shrani ponudbo">
-                <Text style={styles.roundText}>{saved ? '♥' : '♡'}</Text>
+              <Pressable style={styles.roundButton} onPress={toggleSaved} accessibilityLabel="Shrani ponudbo" accessibilityState={{ selected: saved }}>
+                <AppIcon name="heart" size={23} color={colors.primary} fill={saved ? colors.primary : 'none'} />
               </Pressable>
             </View>
           </View>
@@ -230,19 +231,19 @@ export default function PromotionDetailsScreen({ offerId, onBack }: Props) {
               onError={() => setImageFailed(true)}
             />
           ) : (
-            <View style={styles.discountBox}>
-              <Text style={styles.basketIcon}>🛒</Text>
+            <View style={styles.discountBox} testID="offer-details-placeholder">
+              <AppIcon name="tag" size={32} color={colors.mapPromotion} />
               <Text style={styles.heroDiscount}>{formatDiscount(offer.discountPercentage)}</Text>
             </View>
           )}
         </View>
 
         <View style={styles.content}>
-          <Text style={styles.badge}>🏷️ Akcija v trgovini · brez rezervacije</Text>
+          <Text style={styles.badge}>Akcija v trgovini · brez rezervacije</Text>
           <Text style={styles.title}>{offer.title}</Text>
 
           <View style={styles.businessCard}>
-            <Text style={styles.storeIcon}>🏬</Text>
+            <AppIcon name="store" size={26} color={colors.primary} />
             <View style={styles.businessInfo}>
               <Text style={styles.businessName}>{offer.businessName}</Text>
               <Text style={styles.locationName}>{offer.locationName}</Text>
@@ -254,27 +255,27 @@ export default function PromotionDetailsScreen({ offerId, onBack }: Props) {
 
           <View style={styles.note}>
             <Text style={styles.noteText}>
-              🏬  Rezervacija ni potrebna. Akcija velja neposredno v trgovini v času veljavnosti.
+              Rezervacija ni potrebna. Akcija velja neposredno v trgovini v času veljavnosti.
             </Text>
           </View>
 
           <View style={styles.detailsCard}>
             <View style={styles.detailRow}>
-              <Text style={styles.detailIcon}>🏷️</Text>
+              <AppIcon name="tag" size={22} color={colors.primary} />
               <View style={styles.detailContent}>
                 <Text style={styles.detailLabel}>Ugodnost</Text>
                 <Text style={styles.detailValue}>Popust {formatDiscount(offer.discountPercentage)}</Text>
               </View>
             </View>
             <View style={styles.detailRow}>
-              <Text style={styles.detailIcon}>📅</Text>
+              <AppIcon name="calendar-days" size={22} color={colors.primary} />
               <View style={styles.detailContent}>
                 <Text style={styles.detailLabel}>Veljavnost</Text>
                 <Text style={styles.detailValue}>Do {formatDate(offer.validUntil)}</Text>
               </View>
             </View>
             <View style={styles.detailRow}>
-              <Text style={styles.detailIcon}>📍</Text>
+              <AppIcon name="map-pin" size={22} color={colors.primary} />
               <View style={styles.detailContent}>
                 <Text style={styles.detailLabel}>Naslov</Text>
                 <Text style={styles.detailValue}>{fullAddress || 'Naslov ni na voljo'}</Text>
@@ -306,10 +307,11 @@ export default function PromotionDetailsScreen({ offerId, onBack }: Props) {
           disabled={!fullAddress}
           onPress={openDirections}
         >
-          <Text style={styles.directionsText}>➤  Kako do tja?</Text>
+          <AppIcon name="navigation" size={20} color={colors.textInverse} />
+          <Text style={styles.directionsText}>Kako do tja?</Text>
         </Pressable>
-        <Pressable style={styles.bottomFavorite} onPress={toggleSaved} accessibilityLabel="Shrani ponudbo">
-          <Text style={styles.bottomHeart}>{saved ? '♥' : '♡'}</Text>
+        <Pressable style={styles.bottomFavorite} onPress={toggleSaved} accessibilityLabel="Shrani ponudbo" accessibilityState={{ selected: saved }}>
+          <AppIcon name="heart" size={23} color={colors.primary} fill={saved ? colors.primary : 'none'} />
         </Pressable>
       </View>
     </SafeAreaView>
@@ -336,13 +338,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface, borderRadius: radius.full,
     width: 42, height: 42, alignItems: 'center', justifyContent: 'center',
   },
-  roundText: { fontSize: 28, color: colors.primary, lineHeight: 34 },
   discountBox: {
     marginTop: spacing.sm, alignItems: 'center', justifyContent: 'center',
     width: 175, height: 130, borderWidth: 2, borderStyle: 'dashed',
-    borderColor: '#93AD3C', borderRadius: radius.lg, backgroundColor: '#F6F9E6',
+    borderColor: colors.border, borderRadius: radius.lg, backgroundColor: colors.surface,
   },
-  basketIcon: { fontSize: 30 },
   heroDiscount: { ...typography.screenTitle, fontSize: 37, color: colors.primary, marginTop: spacing.sm },
   heroImage: { marginTop: spacing.sm, width: '75%', height: 145, borderRadius: radius.lg },
   content: { padding: spacing.lg, gap: spacing.md },
@@ -356,7 +356,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface,
     borderRadius: radius.lg, padding: spacing.md, gap: spacing.sm,
   },
-  storeIcon: { fontSize: 26 },
   businessInfo: { flex: 1 },
   businessName: { ...typography.cardTitle, color: colors.text },
   locationName: { ...typography.caption, color: colors.textSecondary },
@@ -372,7 +371,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row', padding: spacing.md, gap: spacing.md,
     borderBottomWidth: 1, borderBottomColor: colors.border,
   },
-  detailIcon: { fontSize: 20 },
   detailContent: { flex: 1 },
   detailLabel: { ...typography.caption, color: colors.textSecondary },
   detailValue: { ...typography.bodySmall, color: colors.text, fontWeight: '600' },
@@ -386,7 +384,7 @@ const styles = StyleSheet.create({
   },
   directionsButton: {
     flex: 1, backgroundColor: colors.primary, borderRadius: radius.md,
-    paddingVertical: spacing.md, alignItems: 'center', justifyContent: 'center',
+    paddingVertical: spacing.md, flexDirection: 'row', gap: spacing.sm, alignItems: 'center', justifyContent: 'center',
   },
   directionsText: { ...typography.button, color: colors.textInverse },
   disabledButton: { backgroundColor: colors.disabled },
@@ -394,5 +392,4 @@ const styles = StyleSheet.create({
     width: 46, justifyContent: 'center', alignItems: 'center',
     borderWidth: 1, borderColor: colors.primary, borderRadius: radius.md,
   },
-  bottomHeart: { fontSize: 25, color: colors.primary },
 });

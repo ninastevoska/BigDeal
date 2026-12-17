@@ -229,7 +229,7 @@ describe('OfferListScreen', () => {
 
     await user.press(screen.getByText('Druga kava za polovično ceno'));
 
-    expect(await screen.findByText('🏷️ Akcija v trgovini · brez rezervacije')).toBeOnTheScreen();
+    expect(await screen.findByText('Akcija v trgovini · brez rezervacije')).toBeOnTheScreen();
     expect(mockRepository.getById).toHaveBeenCalledWith('p1');
   });
 });

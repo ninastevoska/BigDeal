@@ -1,4 +1,5 @@
 import type { ProviderBusiness } from '@/data/repositories/providerRepository';
+import type { AppIconName } from '@/shared/components/AppIcon';
 
 export type ProviderActionKey =
   | 'scanQr'
@@ -13,7 +14,7 @@ export type ProviderActionKey =
 export type ProviderAction = {
   key: ProviderActionKey;
   label: string;
-  icon: string;
+  icon: AppIconName;
 };
 
 export type ProviderActions = {
@@ -29,35 +30,35 @@ export function buildProviderActions(business: ProviderBusiness): ProviderAction
   const secondary: ProviderAction[] = [];
 
   if (permissions.canConfirmPickups) {
-    primary.push({ key: 'scanQr', label: 'Skeniraj QR-kodo', icon: '📷' });
+    primary.push({ key: 'scanQr', label: 'Skeniraj QR-kodo', icon: 'scan-qr-code' });
   }
 
   if (permissions.canManageOffers) {
-    primary.push({ key: 'publishOffer', label: 'Objavi ponudbo', icon: '➕' });
+    primary.push({ key: 'publishOffer', label: 'Objavi ponudbo', icon: 'plus' });
   }
 
   if (permissions.canConfirmPickups || permissions.canManageReservations) {
-    secondary.push({ key: 'todayPickups', label: 'Današnji prevzemi', icon: '📅' });
+    secondary.push({ key: 'todayPickups', label: 'Današnji prevzemi', icon: 'calendar-days' });
   }
 
   if (permissions.canManageOffers) {
-    secondary.push({ key: 'manageOffers', label: 'Upravljaj ponudbe', icon: '🏷️' });
+    secondary.push({ key: 'manageOffers', label: 'Upravljaj ponudbe', icon: 'tags' });
   }
 
   if (permissions.canManageReservations) {
-    secondary.push({ key: 'reservations', label: 'Pregled rezervacij', icon: '📋' });
+    secondary.push({ key: 'reservations', label: 'Pregled rezervacij', icon: 'clipboard-list' });
   }
 
   if (permissions.canViewStatistics) {
-    secondary.push({ key: 'statistics', label: 'Poslovni pregled', icon: '📊' });
+    secondary.push({ key: 'statistics', label: 'Poslovni pregled', icon: 'chart' });
   }
 
   if (permissions.canManageTeam) {
-    secondary.push({ key: 'team', label: 'Upravljaj ekipo', icon: '👥' });
+    secondary.push({ key: 'team', label: 'Upravljaj ekipo', icon: 'users' });
   }
 
   if (business.role === 'OWNER') {
-    secondary.push({ key: 'business', label: 'Podatki podjetja', icon: '🏬' });
+    secondary.push({ key: 'business', label: 'Podatki podjetja', icon: 'building-2' });
   }
 
   return { primary, secondary };

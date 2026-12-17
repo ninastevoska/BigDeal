@@ -5,6 +5,7 @@ import {
   providerRepository,
   type ProviderBusiness,
 } from '@/data/repositories/providerRepository';
+import { AppIcon } from '@/shared/components/AppIcon';
 import { colors } from '@/theme/colors';
 import { radius } from '@/theme/radius';
 import { spacing } from '@/theme/spacing';
@@ -85,6 +86,9 @@ export default function ProviderHomeScreen({
         </Text>
 
         <View style={styles.businessRow}>
+          <View style={styles.businessIcon}>
+            <AppIcon name="store" color={colors.primary} size={24} />
+          </View>
           <Text style={styles.businessName} numberOfLines={1}>
             {business.name}
           </Text>
@@ -109,7 +113,7 @@ export default function ProviderHomeScreen({
       ) : null}
 
       {actions.primary.length > 0 ? (
-        <View style={styles.group}>
+        <View style={styles.primaryGroup}>
           {actions.primary.map((action) => (
             <ProviderActionCard
               key={action.key}
@@ -150,7 +154,7 @@ export default function ProviderHomeScreen({
 
       <ProviderActionCard
         label="Odkrij ugodnosti"
-        icon="🛍️"
+        icon="shopping-bag"
         variant="buyer"
         onPress={onOpenBuyer}
       />
@@ -216,7 +220,17 @@ const styles = StyleSheet.create({
     color: colors.error,
   },
   group: {
-    gap: spacing.md,
+    gap: spacing.sm,
+  },
+  primaryGroup: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  businessIcon: {
+    width: 40, height: 40,
+    borderRadius: radius.md,
+    backgroundColor: colors.accentSoft,
+    alignItems: 'center', justifyContent: 'center',
   },
   message: {
     ...typography.bodySmall,

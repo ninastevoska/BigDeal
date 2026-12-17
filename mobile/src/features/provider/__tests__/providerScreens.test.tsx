@@ -107,7 +107,7 @@ describe('ProviderActionCard', () => {
     const user = userEvent.setup();
     const onPress = jest.fn();
     await render(
-      <ProviderActionCard label="Današnji prevzemi" icon="📅" badge={3} onPress={onPress} />
+      <ProviderActionCard label="Današnji prevzemi" icon="calendar-days" badge={3} onPress={onPress} />
     );
 
     await user.press(screen.getByRole('button', { name: 'Današnji prevzemi, 3' }));
@@ -118,7 +118,7 @@ describe('ProviderActionCard', () => {
 
   it('število 0 ne prikaže značke', async () => {
     await render(
-      <ProviderActionCard label="Današnji prevzemi" icon="📅" badge={0} onPress={() => {}} />
+      <ProviderActionCard label="Današnji prevzemi" icon="calendar-days" badge={0} onPress={() => {}} />
     );
 
     expect(screen.getByRole('button', { name: 'Današnji prevzemi' })).toBeOnTheScreen();

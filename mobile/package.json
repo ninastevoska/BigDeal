@@ -64,6 +64,7 @@
   "jest": {
     "preset": "jest-expo",
     "moduleNameMapper": {
+      "^lucide-react-native$": "<rootDir>/src/test-utils/iconMock.js",
       "\\.css$": "<rootDir>/src/test-utils/styleMock.js",
       "^@/assets/(.*)$": "<rootDir>/assets/$1",
       "^@/(.*)$": "<rootDir>/src/$1"

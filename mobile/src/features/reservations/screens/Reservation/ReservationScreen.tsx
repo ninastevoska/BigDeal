@@ -42,6 +42,7 @@ import { PickupSlotSelector } from '../../components/PickupSlotSelector';
 import { ReservationSummary } from '../../components/ReservationSummary';
 
 import { formatPrice } from '../../reservationFormatters';
+import { AppIcon } from '@/shared/components/AppIcon';
 
 type Props = {
   offerId: string;
@@ -349,7 +350,7 @@ export default function ReservationScreen({
         accessibilityLabel="Nazaj"
         style={styles.backButton}
       >
-        <Text style={styles.backIcon}>←</Text>
+        <AppIcon name="arrow-left" color={colors.primary} />
       </Pressable>
 
       <Text style={styles.headerTitle}>Rezervacija</Text>
@@ -474,7 +475,7 @@ export default function ReservationScreen({
             />
           ) : (
             <View style={styles.imagePlaceholder}>
-              <Text style={styles.placeholderIcon}>🛍️</Text>
+              <AppIcon name="shopping-bag" size={76} color={colors.primary} />
             </View>
           )}
 
@@ -531,7 +532,7 @@ export default function ReservationScreen({
 
           <View style={styles.locationCard}>
             <View style={styles.locationIcon}>
-              <Text style={styles.locationIconText}>📍</Text>
+             <AppIcon name="map-pin" size={22} color={colors.primary} />
             </View>
 
             <View style={styles.locationInfo}>

@@ -22,6 +22,7 @@ import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
 import { radius } from '@/theme/radius';
 import { typography } from '@/theme/typography';
+import { AppIcon } from '@/shared/components/AppIcon';
 
 type Props = {
   offerId: string;
@@ -120,10 +121,10 @@ export default function ReservableDetailsScreen({ offerId, onBack, onReserve }: 
       }
       const result = saved
         ? await supabase.from('saved_offers').delete()
-            .eq('user_id', user.id).eq('offer_id', offer.id)
+          .eq('user_id', user.id).eq('offer_id', offer.id)
         : await supabase.from('saved_offers').insert({
-            user_id: user.id, offer_id: offer.id,
-          });
+          user_id: user.id, offer_id: offer.id,
+        });
       if (result.error) throw result.error;
       setSaved(!saved);
       setMessage(saved ? 'Ponudba je odstranjena iz shranjenih.' : 'Ponudba je shranjena.');
@@ -142,10 +143,10 @@ export default function ReservableDetailsScreen({ offerId, onBack, onReserve }: 
       }
       const result = following
         ? await supabase.from('favorite_businesses').delete()
-            .eq('user_id', user.id).eq('business_id', offer.businessId)
+          .eq('user_id', user.id).eq('business_id', offer.businessId)
         : await supabase.from('favorite_businesses').insert({
-            user_id: user.id, business_id: offer.businessId,
-          });
+          user_id: user.id, business_id: offer.businessId,
+        });
       if (result.error) throw result.error;
       setFollowing(!following);
       setMessage(following ? 'Ponudniku ne slediš več.' : 'Zdaj slediš ponudniku.');
@@ -219,14 +220,19 @@ export default function ReservableDetailsScreen({ offerId, onBack, onReserve }: 
         <View style={styles.hero}>
           <View style={styles.topRow}>
             <Pressable style={styles.roundButton} onPress={onBack} accessibilityLabel="Nazaj">
-              <Text style={styles.roundText}>‹</Text>
+              <AppIcon name="chevron-left" color={colors.primary} />
             </Pressable>
             <View style={styles.topActions}>
               <Pressable style={styles.roundButton} onPress={shareOffer} accessibilityLabel="Deli ponudbo">
-                <Text style={styles.roundText}>↗</Text>
+                <AppIcon name="share" color={colors.primary} size={22} />
               </Pressable>
-              <Pressable style={styles.roundButton} onPress={toggleSaved} accessibilityLabel="Shrani ponudbo">
-                <Text style={styles.roundText}>{saved ? '♥' : '♡'}</Text>
+              <Pressable style={styles.roundButton} onPress={toggleSaved} accessibilityLabel="Shrani ponudbo" accessibilityState={{ selected: saved }}>
+                <AppIcon
+                  name="heart"
+                  size={23}
+                  color={colors.primary}
+                  fill={saved ? colors.primary : 'none'}
+                />
               </Pressable>
             </View>
           </View>
@@ -239,7 +245,7 @@ export default function ReservableDetailsScreen({ offerId, onBack, onReserve }: 
               onError={() => setImageFailed(true)}
             />
           ) : (
-            <Text style={styles.basketIcon}>🧺</Text>
+            <View testID="offer-details-placeholder"><AppIcon name="shopping-bag" size={76} color={colors.primary} /></View>
           )}
           {offer.discountPercentage !== null && (
             <Text style={styles.heroDiscount}>−{offer.discountPercentage.toLocaleString('sl-SI')} %</Text>
@@ -247,11 +253,11 @@ export default function ReservableDetailsScreen({ offerId, onBack, onReserve }: 
         </View>
 
         <View style={styles.content}>
-          <Text style={styles.badge}>🛍️ Za prevzem v trgovini</Text>
+          <Text style={styles.badge}>Za prevzem v trgovini</Text>
           <Text style={styles.title}>{offer.title}</Text>
 
           <View style={styles.businessCard}>
-            <Text style={styles.storeIcon}>🏬</Text>
+            <AppIcon name="store" size={26} color={colors.primary} />
             <View style={styles.businessInfo}>
               <Text style={styles.businessName}>{offer.businessName}</Text>
               <Text style={styles.locationName}>{offer.locationName}</Text>
@@ -273,7 +279,7 @@ export default function ReservableDetailsScreen({ offerId, onBack, onReserve }: 
 
           <View style={styles.detailsCard}>
             <View style={styles.detailRow}>
-              <Text style={styles.detailIcon}>📦</Text>
+              <AppIcon name="package" size={22} color={colors.primary} />
               <View style={styles.detailContent}>
                 <Text style={styles.detailLabel}>Na voljo</Text>
                 <Text style={styles.detailValue}>
@@ -286,7 +292,7 @@ export default function ReservableDetailsScreen({ offerId, onBack, onReserve }: 
               </View>
             </View>
             <View style={styles.detailRow}>
-              <Text style={styles.detailIcon}>🕒</Text>
+              <AppIcon name="clock" size={22} color={colors.primary} />
               <View style={styles.detailContent}>
                 <Text style={styles.detailLabel}>Najbližji termin prevzema</Text>
                 <Text style={styles.detailValue}>
@@ -297,7 +303,7 @@ export default function ReservableDetailsScreen({ offerId, onBack, onReserve }: 
               </View>
             </View>
             <View style={styles.detailRow}>
-              <Text style={styles.detailIcon}>📍</Text>
+              <AppIcon name="map-pin" size={22} color={colors.primary} />
               <View style={styles.detailContent}>
                 <Text style={styles.detailLabel}>Naslov</Text>
                 <Text style={styles.detailValue}>{fullAddress || 'Naslov ni na voljo'}</Text>
