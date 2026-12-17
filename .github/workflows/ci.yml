@@ -9,9 +9,17 @@ on:
       - main
   workflow_dispatch:
 
+# Nov push na isto vejo prekine prejšnji zagon.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EXPO_NO_TELEMETRY: 1
+
 jobs:
-  validate:
-    name: Preverjanje projekta
+  mobile:
+    name: Mobilna aplikacija (TypeScript, ESLint, testi)
     runs-on: ubuntu-latest
 
     steps:
@@ -33,5 +41,107 @@ jobs:
         working-directory: mobile
         run: npx tsc --noEmit
 
+      - name: Statična analiza (ESLint)
+        working-directory: mobile
+        run: npm run lint
+
+      - name: Testi logike in zaslonov (Jest)
+        working-directory: mobile
+        run: npm run test:ci
+
       - name: Preverjanje testnih podatkov
         run: node scripts/validateMockData.cjs
+
+  database:
+    name: Podatkovna baza in API (pgTAP, celovit test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Prenos kode
+        uses: actions/checkout@v4
+
+      - name: Nastavitev Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            mobile/package-lock.json
+
+      # Projektna različica Supabase CLI iz korenskega package.json
+      - name: Namestitev Supabase CLI
+        run: npm ci
+
+      - name: Zagon lokalnega Supabase (migracije in seed)
+        run: npx supabase start
+
+      - name: Testi podatkovne baze (pgTAP)
+        run: npx supabase test db
+
+      - name: Namestitev odvisnosti mobilne aplikacije
+        working-directory: mobile
+        run: npm ci
+
+      - name: Nastavitev povezave za test povezave
+        run: |
+          npx supabase status -o env | grep -E '^[A-Z0-9_]+=' > "$RUNNER_TEMP/supabase.env"
+          set -a
+          . "$RUNNER_TEMP/supabase.env"
+          set +a
+
+          if [ -z "${API_URL:-}" ] || [ -z "${PUBLISHABLE_KEY:-}" ]; then
+            echo "::error::Supabase status ne vsebuje API_URL ali PUBLISHABLE_KEY."
+            echo "Razpoložljive spremenljivke:"
+            cut -d= -f1 "$RUNNER_TEMP/supabase.env"
+            exit 1
+          fi
+
+          printf 'EXPO_PUBLIC_SUPABASE_URL=%s\nEXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=%s\n' \
+            "$API_URL" "$PUBLISHABLE_KEY" > mobile/.env.local
+
+      - name: Test povezave aplikacije z bazo
+        working-directory: mobile
+        run: npm run test:connection
+
+      - name: Celovit test API-ja (rezervacija in prevzem)
+        working-directory: mobile
+        run: npm run test:api
+
+  build:
+    name: Gradnja spletne različice
+    needs: mobile
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Prenos kode
+        uses: actions/checkout@v4
+
+      - name: Nastavitev Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Namestitev odvisnosti
+        working-directory: mobile
+        run: npm ci
+
+      # Naslov in javni ključ se vgradita v aplikacijo. Brez nastavljenih
+      # spremenljivk repozitorija gradnja uporabi lokalni Supabase.
+      - name: Gradnja (Expo export)
+        working-directory: mobile
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL || 'http://127.0.0.1:54321' }}
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_ci_placeholder' }}
+        run: npx expo export --platform web
+
+      - name: Shranjevanje zgrajene aplikacije
+        uses: actions/upload-artifact@v4
+        with:
+          name: bigdeal-web-${{ github.sha }}
+          path: mobile/dist
+          retention-days: 14
+          if-no-files-found: error

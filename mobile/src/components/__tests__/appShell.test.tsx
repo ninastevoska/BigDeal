@@ -1,0 +1,219 @@
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { render, renderHook, screen, userEvent } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+import { Text, View } from 'react-native';
+
+import { ExternalLink } from '../external-link';
+import { ThemedText } from '../themed-text';
+import { ThemedView } from '../themed-view';
+
+// Navigacija Expo Routerja in brskalnik sta nadomeščena s preprostimi
+// komponentami, da preverimo samo nastavitve zavihkov in povezav.
+const mockOpenBrowserAsync = jest.fn<(url: string, options?: unknown) => Promise<unknown>>();
+let mockColorScheme: 'light' | 'dark' = 'light';
+
+jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
+  __esModule: true,
+  default: () => mockColorScheme,
+}));
+
+jest.mock('expo-web-browser', () => ({
+  openBrowserAsync: (url: string, options?: unknown) => mockOpenBrowserAsync(url, options),
+  WebBrowserPresentationStyle: { AUTOMATIC: 'automatic' },
+}));
+
+jest.mock('expo-router', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { Pressable: MockPressable, Text: MockText, View: MockView } = require('react-native');
+  return {
+    DarkTheme: { dark: true },
+    DefaultTheme: { dark: false },
+    ThemeProvider: ({ children }: { children: ReactNode }) => <MockView>{children}</MockView>,
+    Link: ({ href, onPress, children }: { href: string; onPress: (event: unknown) => void; children: ReactNode }) => (
+      <MockPressable
+        accessibilityRole="link"
+        accessibilityLabel={href}
+        onPress={() => onPress({ preventDefault: () => {} })}
+      >
+        <MockText>{children}</MockText>
+      </MockPressable>
+    ),
+  };
+});
+
+jest.mock('expo-router/native-tabs', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { Text: MockText, View: MockView } = require('react-native');
+  const NativeTabs = ({ children }: { children: ReactNode }) => <MockView>{children}</MockView>;
+  const Trigger = ({ name, children }: { name: string; children: ReactNode }) => (
+    <MockView testID={`tab-${name}`}>{children}</MockView>
+  );
+  Trigger.Label = function TriggerLabel({ children }: { children: ReactNode }) {
+    return <MockText>{children}</MockText>;
+  };
+  Trigger.Icon = function TriggerIcon() {
+    return null;
+  };
+  NativeTabs.Trigger = Trigger;
+  return { NativeTabs };
+});
+
+jest.mock('expo-router/ui', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const React = require('react');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { View: MockView } = require('react-native');
+  const Passthrough = ({ children }: { children: ReactNode }) => <MockView>{children}</MockView>;
+  return {
+    Tabs: Passthrough,
+    TabList: Passthrough,
+    TabSlot: () => null,
+    TabTrigger: ({ name, href, children }: { name: string; href: string; children: React.ReactElement }) => (
+      <MockView testID={`tab-${name}-${href}`}>
+        {React.cloneElement(children, { isFocused: name === 'home' })}
+      </MockView>
+    ),
+  };
+});
+
+jest.mock('expo-symbols', () => ({ SymbolView: () => null }));
+jest.mock('expo-splash-screen', () => ({
+  preventAutoHideAsync: jest.fn(),
+  hideAsync: jest.fn(() => Promise.resolve()),
+}));
+jest.mock('@/components/animated-icon', () => ({ AnimatedSplashOverlay: () => null }));
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockColorScheme = 'light';
+  mockOpenBrowserAsync.mockResolvedValue({});
+});
+
+describe('ThemedText in ThemedView', () => {
+  it('uporabita barve svetle teme', async () => {
+    await render(
+      <ThemedView testID="view" type="backgroundElement">
+        <ThemedText themeColor="textSecondary">Besedilo</ThemedText>
+      </ThemedView>
+    );
+
+    expect(screen.getByText('Besedilo')).toHaveStyle({ color: '#60646C' });
+    expect(screen.getByTestId('view')).toHaveStyle({ backgroundColor: '#F0F0F3' });
+  });
+
+  it('uporabita barve temne teme', async () => {
+    mockColorScheme = 'dark';
+    await render(
+      <ThemedView testID="view">
+        <ThemedText>Besedilo</ThemedText>
+      </ThemedView>
+    );
+
+    expect(screen.getByText('Besedilo')).toHaveStyle({ color: '#ffffff' });
+    expect(screen.getByTestId('view')).toHaveStyle({ backgroundColor: '#000000' });
+  });
+
+  it('podpre vse vrste besedila', async () => {
+    const types = ['default', 'title', 'small', 'smallBold', 'subtitle', 'link', 'linkPrimary', 'code'] as const;
+    await render(
+      <View>
+        {types.map((type) => (
+          <ThemedText key={type} type={type}>{type}</ThemedText>
+        ))}
+      </View>
+    );
+
+    expect(screen.getByText('title')).toHaveStyle({ fontSize: 48 });
+    expect(screen.getByText('linkPrimary')).toHaveStyle({ color: '#3c87f7' });
+  });
+});
+
+describe('useTheme in useColorScheme', () => {
+  it('useTheme vrne paleto glede na sistemsko temo', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { useTheme } = require('@/hooks/use-theme');
+    mockColorScheme = 'dark';
+
+    const { result } = await renderHook(() => useTheme());
+
+    expect(result.current.background).toBe('#000000');
+  });
+
+  it('spletna različica po hidraciji vrne sistemsko temo', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { useColorScheme } = require('@/hooks/use-color-scheme.web');
+    mockColorScheme = 'dark';
+
+    const { result } = await renderHook(() => useColorScheme());
+
+    expect(result.current).toBe('dark');
+  });
+});
+
+describe('ExternalLink', () => {
+  it('na telefonu odpre povezavo v brskalniku aplikacije', async () => {
+    const user = userEvent.setup();
+    await render(<ExternalLink href="https://docs.expo.dev">Docs</ExternalLink>);
+
+    await user.press(screen.getByRole('link', { name: 'https://docs.expo.dev' }));
+
+    expect(mockOpenBrowserAsync).toHaveBeenCalledWith('https://docs.expo.dev', {
+      presentationStyle: 'automatic',
+    });
+  });
+});
+
+describe('Zavihki aplikacije', () => {
+  it('na telefonu prikažeta zavihka Domov in Ponudnik', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const AppTabs = require('../app-tabs').default;
+    await render(<AppTabs />);
+
+    expect(screen.getByTestId('tab-index')).toHaveTextContent('Domov');
+    expect(screen.getByTestId('tab-provider')).toHaveTextContent('Ponudnik');
+  });
+
+  it('na spletu zavihka vodita na / in /provider', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const AppTabs = require('../app-tabs.web').default;
+    await render(<AppTabs />);
+
+    expect(screen.getByTestId('tab-home-/')).toHaveTextContent('Domov');
+    expect(screen.getByTestId('tab-provider-/provider')).toHaveTextContent('Ponudnik');
+  });
+
+  it('osnovna postavitev prikaže zavihke in zadrži začetni zaslon', async () => {
+    jest.doMock('@/components/app-tabs', () => ({
+      __esModule: true,
+      default: () => <Text>Zavihki</Text>,
+    }));
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const SplashScreen = require('expo-splash-screen');
+    let TabLayout: () => React.JSX.Element = () => <View />;
+    jest.isolateModules(() => {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      TabLayout = require('@/app/_layout').default;
+    });
+
+    await render(<TabLayout />);
+
+    expect(screen.getByText('Zavihki')).toBeOnTheScreen();
+    expect(SplashScreen.preventAutoHideAsync).toHaveBeenCalled();
+  });
+
+  it('pot /provider odpre ponudnikov način', async () => {
+    jest.doMock('@/features/provider/screens/ProviderStart/ProviderStartScreen', () => ({
+      __esModule: true,
+      default: () => <Text>Ponudnikov način</Text>,
+    }));
+    let ProviderTab: () => React.JSX.Element = () => <View />;
+    jest.isolateModules(() => {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      ProviderTab = require('@/app/provider').default;
+    });
+
+    await render(<ProviderTab />);
+
+    expect(screen.getByText('Ponudnikov način')).toBeOnTheScreen();
+  });
+});
