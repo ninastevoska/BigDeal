@@ -44,7 +44,7 @@ jest.mock('expo-router', () => {
       <MockPressable
         accessibilityRole="link"
         accessibilityLabel={href}
-        onPress={() => onPress({ preventDefault: () => {} })}
+        onPress={() => onPress({ preventDefault: () => { } })}
       >
         <MockText>{children}</MockText>
       </MockPressable>
@@ -239,7 +239,6 @@ describe('Zavihki aplikacije', () => {
   });
 
   it.each([
-    ['map', 'Zemljevid'],
     ['reservations', 'Rezervacije'],
     ['profile', 'Profil'],
   ])('zavihek %s zaenkrat prikaže zaslon v pripravi', async (route, title) => {
@@ -249,6 +248,25 @@ describe('Zavihki aplikacije', () => {
 
     expect(screen.getByText(title)).toBeOnTheScreen();
     expect(screen.getByText('Zaslon je v pripravi. Funkcionalnost bo dodala ekipa.')).toBeOnTheScreen();
+  });
+  it('zavihek map odpre zaslon zemljevida', async () => {
+    jest.doMock('@/features/map/screens/Map/MapScreen', () => ({
+      __esModule: true,
+      default: () => <Text>Interaktivni zemljevid</Text>,
+    }));
+
+    let MapTab: () => React.JSX.Element = () => <View />;
+
+    jest.isolateModules(() => {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      MapTab = require('@/app/(tabs)/map').default;
+    });
+
+    await render(<MapTab />);
+
+    expect(
+      screen.getByText('Interaktivni zemljevid')
+    ).toBeOnTheScreen();
   });
 
   it('pot /provider odpre ponudnikov način', async () => {
