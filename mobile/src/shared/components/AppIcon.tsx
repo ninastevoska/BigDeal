@@ -33,6 +33,21 @@ import {
     Ticket,
     UserRound,
     X,
+    Armchair,
+    Building2,
+    ChartNoAxesColumn,
+    ClipboardList,
+    Dumbbell,
+    Gift,
+    Laptop,
+    LogOut,
+    ScanQrCode,
+    Shirt,
+    ShoppingBasket,
+    Sparkles,
+    Tags,
+    Users,
+    Utensils,
 } from 'lucide-react-native';
 
 import { colors } from '@/theme/colors';
@@ -72,6 +87,21 @@ const icons = {
     'ticket': Ticket,
     'user-round': UserRound,
     'x': X,
+    'armchair': Armchair,
+    'building-2': Building2,
+    'chart': ChartNoAxesColumn,
+    'clipboard-list': ClipboardList,
+    'dumbbell': Dumbbell,
+    'gift': Gift,
+    'laptop': Laptop,
+    'log-out': LogOut,
+    'scan-qr-code': ScanQrCode,
+    'shirt': Shirt,
+    'shopping-basket': ShoppingBasket,
+    'sparkles': Sparkles,
+    'tags': Tags,
+    'users': Users,
+    'utensils': Utensils,
 } as const;
 
 export type AppIconName = keyof typeof icons;
@@ -81,6 +111,7 @@ type Props = {
     size?: number;
     color?: string;
     strokeWidth?: number;
+    fill?: string;
 };
 
 export function AppIcon({
@@ -88,6 +119,7 @@ export function AppIcon({
     size = 24,
     color = colors.text,
     strokeWidth = 1.8,
+    fill = 'none',
 }: Props) {
     const Icon = icons[name];
 
@@ -97,6 +129,7 @@ export function AppIcon({
             color={color}
             strokeWidth={strokeWidth}
             aria-hidden={true}
+            fill={fill}
         />
     );
 }

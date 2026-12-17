@@ -1,7 +1,9 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { BuyerCategory } from '@/data/repositories/publicCatalogRepository';
-import { colors } from '@/theme/colors';
+
+import { AppIcon } from '@/shared/components/AppIcon';
+import { getCategoryTheme } from '@/theme/categoryTheme';
 import { spacing } from '@/theme/spacing';
 import { radius } from '@/theme/radius';
 import { typography } from '@/theme/typography';
@@ -11,74 +13,78 @@ type Props = {
   onPress: () => void;
 };
 
-const icons: Record<string, string> = {
-  'Hrana in pijača': '🍽️',
-  'Živila': '🛒',
-  'Moda in obutev': '👟',
-  'Elektronika': '💻',
-  'Lepota in nega': '🧴',
-  'Šport in prosti čas': '⚽',
-  'Dom in vrt': '🏡',
-  'Drugo': '🎁',
-};
-
 export function CategoryCard({ category, onPress }: Props) {
+  const theme = getCategoryTheme(category.slug);
 
   return (
-    <Pressable style={styles.card} onPress={onPress}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={category.name}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.card,
+        { backgroundColor: theme.background },
+        pressed && styles.pressed,
+      ]}
+    >
+      <View style={styles.topRow}>
+        <View style={styles.iconBox}>
+          <AppIcon
+            name={theme.icon}
+            size={26}
+            color={theme.foreground}
+          />
+        </View>
 
-      <View style={styles.iconBox}>
-        <Text style={styles.icon}>
-          {icons[category.name] ?? '🏷️'}
-        </Text>
+        <AppIcon
+          name="chevron-right"
+          size={18}
+          color={theme.foreground}
+        />
       </View>
 
-      <Text style={styles.title}>
+      <Text
+        style={[
+          styles.title,
+          { color: theme.foreground },
+        ]}
+      >
         {category.name}
       </Text>
-
-      <Text style={styles.description}>
-        Oglej si ponudbe
-      </Text>
-
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-
   card: {
     width: '48%',
-    minHeight: 140,
-    backgroundColor: colors.surface,
+    minHeight: 112,
     borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
     padding: spacing.md,
+    justifyContent: 'space-between',
     gap: spacing.sm,
   },
 
+  pressed: {
+    opacity: 0.75,
+  },
+
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+
   iconBox: {
-    width: 42,
-    height: 42,
+    width: 44,
+    height: 44,
     borderRadius: radius.md,
-    backgroundColor: colors.accentSoft,
+    backgroundColor: 'rgba(255, 255, 255, 0.4)',
     alignItems: 'center',
     justifyContent: 'center',
   },
 
-  icon: {
-    fontSize: 24,
-  },
-
   title: {
     ...typography.cardTitle,
-    color: colors.text,
   },
-
-  description: {
-    ...typography.caption,
-    color: colors.textSecondary,
-  },
-
 });
