@@ -82,16 +82,69 @@ Datoteke `.env.local` ne dodajamo v Git. Če že vsebuje oblačno konfiguracijo,
 
 ## 6. Avtomatizirano preverjanje
 
-V mapi `mobile/` izvedemo:
+Za preverjanje kakovosti kode in pravilnosti delovanja
+mobilne aplikacije v mapi `mobile/` izvedemo:
 
 ```powershell
 npx tsc --noEmit
+npm run lint
+npx jest --ci --runInBand
 npm run test:connection
-cd ..
-git check-ignore mobile/.env.local
 ```
 
-Pričakujemo najmanj osem aktivnih kategorij in sporočilo `All connection checks passed.` Test povezave je že uspešno izveden proti oblačni bazi, lokalna izvedba pa še ni potrjena. Test zahteva ključ oblike `sb_publishable_`.
+Posamezni ukazi omogočajo:
+
+- `npx tsc --noEmit` – preverjanje pravilnosti TypeScript kode.
+- `npm run lint` – statično analizo kode.
+- `npx jest --ci --runInBand` – izvajanje avtomatiziranih testov.
+- `npm run test:connection` – preverjanje povezave s Supabase.
+
+Za preverjanje podatkovne baze iz korenske mape
+projekta izvedemo:
+
+```powershell
+npx supabase test db
+```
+
+Za celovito preverjanje zalednega API-ja v lokalnem
+demonstracijskem okolju v mapi `mobile/` izvedemo:
+
+```powershell
+npm run test:api
+```
+
+Spletno gradnjo aplikacije preverimo z ukazom:
+
+```powershell
+npx expo export --platform web
+```
+
+Zgrajena spletna različica se shrani v mapo `mobile/dist/`.
+
+Avtomatizirano preverjanje kode, podatkovne baze,
+API-ja in spletne gradnje je vključeno tudi v GitHub Actions.
+
+### 6.1 Odpravljanje težav razvojnega strežnika
+
+Če se med razvojem pojavijo težave s predpomnilnikom
+Metro Bundlerja, ustavimo razvojni strežnik in ga
+ponovno zaženemo z očiščenim predpomnilnikom:
+
+```powershell
+npx expo start --web --clear
+```
+
+Če Node.js med gradnjo doseže omejitev pomnilnika,
+lahko na računalniku z dovolj razpoložljivega RAM-a
+začasno povečamo dovoljeno velikost pomnilnika:
+
+```powershell
+$env:NODE_OPTIONS="--max-old-space-size=8192"
+npx expo start --web --clear
+```
+
+Ponovni zagon razvojnega strežnika ne zahteva
+ponastavitve lokalne podatkovne baze.
 
 ## 7. Vsakodnevno delo
 

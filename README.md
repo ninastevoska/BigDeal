@@ -13,17 +13,59 @@ Aktualni interaktivni prototip BigDeal UX 2.0 prikazuje načrtovano uporabniško
 
 Prototip uporablja demonstracijske podatke in predstavlja osnovo za nadaljnji razvoj mobilne aplikacije.
 
+## Trenutno stanje aplikacije
+
+### Funkcionalnosti za kupce
+
+- Pregled in iskanje kategorij.
+- Pregled javno dostopnih promocijskih in rezervacijskih ponudb.
+- Iskanje in filtriranje ponudb.
+- Pregled podrobnosti ponudb.
+- Shranjevanje ponudb in sledenje ponudnikom.
+- Rezervacija izdelkov z izbiro količine in termina osebnega prevzema.
+- Potrditev rezervacije s prikazom QR-kode.
+- Interaktivni zemljevid poslovalnic z geolokacijo, iskanjem po območju, filtriranjem in pregledom ponudb.
+
+### Funkcionalnosti za ponudnike
+
+- Prijava v ponudnikov način.
+- Izbira in zamenjava aktivnega podjetja.
+- Poslovni začetni zaslon s prikazom dejanj glede na uporabniška pooblastila.
+- Pregled števila današnjih prevzemov.
+
+### Uporabniški vmesnik
+
+Aplikacija uporablja enoten sistem barv, tipografije,
+razmikov in ikon. Kategorije imajo svojo barvno identiteto,
+ki skupaj z ikonami in besedilnimi oznakami omogoča
+enostavnejše prepoznavanje.
+
+Spletna in mobilna različica uporabljata skupne komponente
+in poslovno logiko.
+
+### Nadaljnji razvoj
+
+V nadaljnjih fazah so predvideni profil uporabnika,
+pregled in upravljanje rezervacij, objavljanje in urejanje
+ponudb, skeniranje QR-kod ob prevzemu, obvestila ter
+namenski zasloni za upravljanje podjetja, ekipe in statistike.
+
 ## Tehnologije
 
-- **Mobilna aplikacija:** React Native, Expo, TypeScript, Expo Router
-- **Zaledni sistem:** Supabase (Backend as a Service)
-- **Podatkovna baza:** PostgreSQL, PostGIS
-- **Avtentikacija:** Supabase Auth
-- **Nadzor dostopa:** Row Level Security (RLS)
-- **Zaledna poslovna logika:** PostgreSQL Functions (RPC)
-- **Shranjevanje datotek:** Supabase Storage
-- **Razvojno okolje:** Node.js, npm, Docker, Supabase CLI
-- **Predvidene dodatne integracije:** zemljevidi, navigacija, QR-kode in obvestila
+- **Mobilna aplikacija:** React Native, Expo, TypeScript, Expo Router.
+- **Zaledni sistem:** Supabase (Backend as a Service).
+- **Podatkovna baza:** PostgreSQL, PostGIS.
+- **Avtentikacija:** Supabase Auth.
+- **Nadzor dostopa:** Row Level Security (RLS).
+- **Zaledna poslovna logika:** PostgreSQL Functions (RPC).
+- **Shranjevanje datotek:** Supabase Storage.
+- **Zemljevidi:** React Native Maps, Leaflet, OpenStreetMap.
+- **Geolokacija:** Expo Location.
+- **Ikone in grafični prikazi:** Lucide React Native, React Native SVG.
+- **QR-kode:** react-native-qrcode-svg.
+- **Avtomatizirano testiranje:** Jest, React Native Testing Library, pgTAP.
+- **CI:** GitHub Actions.
+- **Razvojno okolje:** Node.js, npm, Docker, Supabase CLI.
 
 ## Struktura projekta
 

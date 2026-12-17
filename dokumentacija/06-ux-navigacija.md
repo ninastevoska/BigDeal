@@ -8,6 +8,135 @@ Dokument določa predviden uporabniški potek in navigacijo mobilne aplikacije B
 
 > Dokument opisuje **dogovorjeno ciljno UX zasnovo**. Posamezni zasloni in poti bodo implementirani postopoma.
 
+### 1.1 Trenutno stanje implementacije
+
+Naslednji opis predstavlja trenutno implementirane
+uporabniške poteke. Preostala poglavja dokumenta
+opisujejo ciljno zasnovo aplikacije in vključujejo
+tudi načrtovane funkcionalnosti.
+
+#### Kupčev način
+
+Aplikacija se privzeto odpre na zaslonu kategorij.
+Uporabnik lahko brez prijave pregleduje kategorije,
+išče ponudbe, uporablja filtre in odpira podrobnosti
+promocijskih ter rezervacijskih ponudb.
+
+Kupčeva spodnja navigacija vsebuje štiri zavihke:
+
+- Domov.
+- Zemljevid.
+- Rezervacije.
+- Profil.
+
+Zavihka Domov in Zemljevid sta implementirana,
+medtem ko sta namenska zaslona Rezervacije in Profil
+še v pripravi.
+
+#### Rezervacijski postopek
+
+Uporabnik izbere rezervacijsko ponudbo in začne
+postopek rezerviranja.
+
+Postopek vključuje:
+
+1. Prijavo uporabnika, če še ni prijavljen.
+2. Izbiro količine izdelkov.
+3. Izbiro termina prevzema.
+4. Pregled lokacije prevzema.
+5. Pregled povzetka in skupne cene.
+6. Potrditev rezervacije.
+7. Prikaz potrjene rezervacije s QR-kodo.
+
+Po uspešni rezervaciji se ob vrnitvi na seznam ponudb
+osveži prikaz razpoložljive zaloge.
+
+Plačilo poteka neposredno pri ponudniku ob osebnem prevzemu.
+
+#### Interaktivni zemljevid
+
+Zemljevid omogoča pregled poslovalnic z aktivnimi
+promocijskimi in rezervacijskimi ponudbami.
+
+Uporabnik lahko:
+
+- Uporabi svojo trenutno lokacijo.
+- Ročno izbere mesto oziroma območje iskanja.
+- Določi iskalni radij.
+- Išče ponudbe in ponudnike.
+- Filtrira po kategoriji in vrsti ponudbe.
+- Preklaplja med zemljevidom in seznamom.
+- Ponovno izvede iskanje po premiku zemljevida.
+
+Poslovalnice so označene z barvnimi oznakami:
+
+- Zelena: rezervacijske ponudbe.
+- Oranžna: promocijske ponudbe.
+- Vijolična: obe vrsti ponudb.
+
+Oznake se razlikujejo tudi po ikonah, njihov pomen
+pa je pojasnjen v legendi.
+
+Ob izbiri poslovalnice se prikaže drsni panel
+s podatki poslovalnice in njenimi ponudbami.
+Uporabnik lahko odpre podrobnosti posamezne ponudbe
+in pri rezervacijskih ponudbah začne rezerviranje.
+
+#### Ponudnikov način
+
+Ponudnikov način je dostopen prek gumba Ponudnik
+v glavi kupčevega uporabniškega vmesnika.
+
+Neprijavljenemu uporabniku se prikaže prijavni obrazec.
+Če uporabnik sodeluje v več podjetjih, mora izbrati
+aktivno podjetje.
+
+Poslovni začetni zaslon prikazuje:
+
+- Podatke o izbranem podjetju.
+- Uporabnikovo poslovno vlogo.
+- Možnost zamenjave podjetja.
+- Hitra poslovna dejanja.
+- Bližnjice do funkcionalnosti glede na pooblastila.
+- Število današnjih prevzemov, kadar je na voljo.
+- Možnost vrnitve v kupčev način in odjave.
+
+Namenski zasloni za izvajanje posameznih poslovnih
+dejanj se bodo implementirali v nadaljnjih fazah.
+
+#### Vizualna identiteta
+
+Aplikacija uporablja enoten sistem oblikovanja,
+ki temelji na centralno določenih barvah, tipografiji,
+razmikih in zaobljenosti elementov.
+
+Osnovna barvna identiteta temelji na olivno zeleni
+barvi in toplih nevtralnih površinah.
+
+Vsaka kategorija ima svojo pastelno barvo in pripadajočo
+ikono, kar omogoča hitrejše vizualno prepoznavanje.
+
+Uporabniški vmesnik uporablja ikone Lucide prek skupne
+komponente AppIcon. Barve dopolnjujejo besedilne oznake
+in ikone ter niso edini način posredovanja informacij.
+
+#### Trenutna organizacija navigacije
+
+```text
+mobile/src/app/
+├── _layout.tsx
+├── (tabs)/
+│   ├── _layout.tsx
+│   ├── index.tsx
+│   ├── map.tsx
+│   ├── reservations.tsx
+│   └── profile.tsx
+└── provider.tsx
+```
+
+Podrobnosti ponudb in rezervacijski zasloni se odpirajo
+znotraj pripadajočih funkcionalnosti.
+
 ## 2. Prvi zagon in prijava
 
 1. Aplikacija se odpre v **kupčevem načinu**; zaslon za izbiro vloge ob prvem zagonu ni predviden.

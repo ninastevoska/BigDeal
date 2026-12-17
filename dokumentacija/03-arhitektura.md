@@ -82,19 +82,44 @@ Edge Functions, časovna avtomatizacija in zunanje integracije se bodo vključev
 
 Mobilna aplikacija uporablja naslednje tehnologije:
 
-- **React Native:** razvoj mobilnega uporabniškega vmesnika.
+- **React Native:** razvoj uporabniškega vmesnika za mobilne in spletne platforme.
 - **Expo:** razvojno okolje in dostop do funkcionalnosti naprav.
-- **TypeScript:** tipizacija podatkov in programske logike.
+- **TypeScript:** statična tipizacija podatkov in programske logike.
 - **Expo Router:** navigacija med zasloni.
-
-Za dodatne funkcionalnosti so predvidene:
-
-- **React Native Maps in Expo Location:** zemljevidi in geolokacijske funkcionalnosti.
-- **Expo Camera:** skeniranje QR-kod.
-- **react-native-qrcode-svg:** generiranje grafičnega prikaza QR-kod.
 - **Supabase SDK:** komunikacija z zalednim sistemom.
+- **React Native Maps:** prikaz zemljevida na mobilnih platformah.
+- **Leaflet in OpenStreetMap:** prikaz interaktivnega zemljevida v spletni različici.
+- **Expo Location:** pridobivanje lokacije uporabnika ob njegovem dovoljenju.
+- **Lucide React Native in React Native SVG:** enotne ikone in vektorski grafični prikazi.
+- **react-native-qrcode-svg:** prikaz QR-kode potrjene rezervacije.
 
-Mobilna aplikacija se razvija v mapi `mobile/`.
+Mobilna aplikacija se razvija v mapi `mobile/` in je
+organizirana modularno glede na posamezne funkcionalnosti.
+
+Podatkovni sloj je ločen od uporabniškega vmesnika.
+Repozitoriji skrbijo za komunikacijo z zalednim sistemom,
+pridobivanje podatkov in pretvorbo podatkov v obliko,
+primerno za prikaz.
+
+Rezervacijski repozitorij povezuje kupčev rezervacijski
+postopek z zalednimi funkcijami za ustvarjanje rezervacij
+in pridobivanje prevzemnih kod.
+
+Repozitorij zemljevida uporablja lokacijske poizvedbe
+in zaledne funkcije za pridobivanje poslovalnic ter
+njihovih aktivnih ponudb.
+
+Zemljevid ima ločeni implementaciji za spletno in
+mobilno platformo, medtem ko so podatkovni sloj,
+filtri in preostala logika skupni.
+
+Vizualna identiteta aplikacije je centralizirana v
+mapi `src/theme/`, skupne komponente pa so shranjene
+v mapi `src/shared/`.
+
+Za nadaljnje funkcionalnosti sta predvidena Expo Camera
+za skeniranje QR-kod in Expo Notifications za obveščanje
+uporabnikov.
 
 ### 3.2 Zaledni sistem
 
@@ -136,13 +161,25 @@ Podrobnosti so opisane v dokumentu [Podatkovni model](04-podatkovni-model.md).
 
 ### 3.4 Zunanje storitve
 
-Za dodatne funkcionalnosti so predvidene:
+Aplikacija uporablja zemljevid OpenStreetMap prek
+knjižnice Leaflet v spletni različici in React Native
+Maps na mobilnih platformah.
+
+Lokacijske podatke pridobivamo s knjižnico Expo Location
+ob predhodnem dovoljenju uporabnika. Uporabnik lahko
+območje iskanja določi tudi ročno.
+
+Za prikaz poti do izbrane poslovalnice aplikacija odpre
+zunanjo kartografsko storitev.
+
+Za nadaljnji razvoj so predvidene:
 
 - **Expo Notifications in Expo Push Service:** potisna obvestila.
 - **E-poštna storitev:** pošiljanje uporabniških in poslovnih obvestil.
-- **Zemljevidi in lokacijske storitve:** prikaz poslovalnic, geokodiranje in navigacija.
+- **Dodatne lokacijske storitve:** geokodiranje in napredne navigacijske funkcionalnosti.
 
-Konkretni ponudniki in konfiguracija zunanjih storitev bodo določeni ob implementaciji pripadajočih funkcionalnosti.
+Dodatne zunanje storitve se bodo vključevale postopoma
+glede na potrebe posameznih funkcionalnosti.
 
 ### 3.5 Razvojno okolje
 
