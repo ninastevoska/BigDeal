@@ -12,6 +12,9 @@ export const colors = {
   text: '#20251B',
   textSecondary: '#73786D',
   textInverse: '#FFFFFF',
+  mapReservable: '#087F6D',
+  mapPromotion: '#C25524',
+  mapMixed: '#6C52A7',
 
   border: '#E5E7DE',
   disabled: '#B9BDB1',

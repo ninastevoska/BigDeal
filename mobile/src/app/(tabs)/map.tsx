@@ -1,5 +1,5 @@
-import ComingSoonScreen from '@/shared/components/ComingSoonScreen';
+import MapScreen from '@/features/map/screens/Map/MapScreen';
 
 export default function MapTab() {
-  return <ComingSoonScreen title="Zemljevid" />;
+  return <MapScreen />;
 }
