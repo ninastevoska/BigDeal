@@ -8,7 +8,7 @@ import {
   type BuyerOffer,
   type OfferDetails,
 } from '@/data/repositories/publicCatalogRepository';
-import HomeScreen from '@/app/index';
+import HomeScreen from '@/app/(tabs)/index';
 import { supabase } from '@/data/supabase/client';
 import { createQueryBuilder, type SupabaseMock } from '@/test-utils/supabaseMock';
 
