@@ -343,12 +343,12 @@ export default function ReservableDetailsScreen({ offerId, onBack, onReserve }: 
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  loadingBack: { marginTop: 60, padding: spacing.lg },
+  loadingBack: { padding: spacing.lg },
   backText: { color: colors.primary, ...typography.bodySmall },
   scrollContent: { paddingBottom: spacing.xl },
   hero: {
     height: 245, backgroundColor: colors.accentSoft,
-    paddingHorizontal: spacing.lg, paddingTop: Platform.OS === 'web' ? 62 : spacing.lg,
+    paddingHorizontal: spacing.lg, paddingTop: spacing.lg,
     alignItems: 'center',
   },
   topRow: {

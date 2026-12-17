@@ -199,8 +199,6 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xxxl,
   },
   backButton: {
-    // Začasni odmik zaradi naslova Expo Starter iz trenutne predloge.
-    marginTop: 60,
     paddingVertical: 12,
     alignSelf: 'flex-start',
   },

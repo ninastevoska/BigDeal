@@ -74,7 +74,7 @@ export default function CategoriesScreen({ onSelectCategory }: Props) {
 
       <ScrollView contentContainerStyle={styles.content}>
 
-        <Text style={styles.logo}>BigDeal</Text>
+        
 
         <Text style={styles.subtitle}>
           Več odkriješ. Manj zapraviš.
