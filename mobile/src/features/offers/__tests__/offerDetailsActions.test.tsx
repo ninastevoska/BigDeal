@@ -76,7 +76,6 @@ type ScreenCase = {
   unfollowedMessage: string;
   followError: string;
   followGuest: string;
-  fallbackIcon: string;
 };
 
 const cases: ScreenCase[] = [
@@ -88,7 +87,6 @@ const cases: ScreenCase[] = [
     unfollowedMessage: 'Ponudniku ne slediš več.',
     followError: 'Sledenja ni bilo mogoče spremeniti.',
     followGuest: 'Za sledenje ponudniku se prijavi.',
-    fallbackIcon: '🧺',
   },
   {
     name: 'PromotionDetailsScreen',
@@ -104,7 +102,6 @@ const cases: ScreenCase[] = [
     unfollowedMessage: 'Trgovini ne slediš več.',
     followError: 'Sledenja trgovini ni bilo mogoče spremeniti.',
     followGuest: 'Za sledenje trgovini se prijavi.',
-    fallbackIcon: '🛒',
   },
 ];
 
@@ -153,7 +150,7 @@ describe.each(cases)('$name – dejanja prijavljenega uporabnika', (testCase) =>
     await renderLoaded();
 
     expect(await screen.findByText('Slediš')).toBeOnTheScreen();
-    expect(screen.getAllByText('♥').length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText('Shrani ponudbo')[0]).toBeSelected();
     expect(savedOffers.eq).toHaveBeenCalledWith('offer_id', 'r1');
     expect(favorites.eq).toHaveBeenCalledWith('business_id', 'b1');
   });
@@ -280,7 +277,7 @@ describe.each(cases)('$name – dejanja prijavljenega uporabnika', (testCase) =>
     expect(image).toBeDefined();
     await fireEvent(image, 'error');
 
-    expect(await screen.findByText(testCase.fallbackIcon)).toBeOnTheScreen();
+    expect(await screen.findByTestId('offer-details-placeholder')).toBeOnTheScreen();
   });
 });
 

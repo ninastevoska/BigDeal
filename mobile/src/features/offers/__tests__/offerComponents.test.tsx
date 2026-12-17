@@ -5,6 +5,7 @@ import type { BuyerCategory, BuyerOffer } from '@/data/repositories/publicCatalo
 
 import { CategoryCard } from '../components/CategoryCard';
 import { OfferCard } from '../components/OfferCard';
+import { getCategoryTheme } from '@/theme/categoryTheme';
 
 function createOffer(overrides: Partial<BuyerOffer> = {}): BuyerOffer {
   return {
@@ -30,31 +31,35 @@ const category: BuyerCategory = {
 };
 
 describe('CategoryCard', () => {
-  it('prikaže naziv in ikono kategorije ter se odzove na pritisk', async () => {
+  it('prikaže naziv kategorije in se odzove na pritisk', async () => {
     const user = userEvent.setup();
     const onPress = jest.fn();
-    await render(<CategoryCard category={category} onPress={onPress} />);
 
-    expect(screen.getByText('Hrana in pijača')).toBeOnTheScreen();
-    expect(screen.getByText('🍽️')).toBeOnTheScreen();
-
-    await user.press(screen.getByText('Oglej si ponudbe'));
-    expect(onPress).toHaveBeenCalledTimes(1);
-  });
-
-  it('za neznano kategorijo uporabi nadomestno ikono', async () => {
     await render(
-      <CategoryCard category={{ ...category, name: 'Nova kategorija' }} onPress={() => {}} />
+      <CategoryCard category={category} onPress={onPress} />
     );
 
-    expect(screen.getByText('🏷️')).toBeOnTheScreen();
+    const card = screen.getByRole('button', {
+      name: 'Hrana in pijača',
+    });
+
+    expect(card).toBeOnTheScreen();
+
+    await user.press(card);
+    expect(onPress).toHaveBeenCalledTimes(1);
+
+    expect(getCategoryTheme(category.slug).icon).toBe('utensils');
+  });
+
+  it('za neznano kategorijo uporabi nadomestno ikono', () => {
+    expect(getCategoryTheme('unknown-category').icon).toBe('tag');
   });
 });
 
 describe('OfferCard', () => {
   it('rezervacijska ponudba prikaže ceni, popust in zalogo', async () => {
     await render(
-      <OfferCard offer={createOffer()} businessName="Pekarna Zlato Zrno" onPress={() => {}} />
+      <OfferCard offer={createOffer()} businessName="Pekarna Zlato Zrno" onPress={() => { }} />
     );
 
     expect(screen.getByText('Paket svežega peciva')).toBeOnTheScreen();
@@ -67,7 +72,7 @@ describe('OfferCard', () => {
 
   it('razprodana ponudba prikaže oznako Razprodano', async () => {
     await render(
-      <OfferCard offer={createOffer({ quantity: 0 })} businessName="Pekarna" onPress={() => {}} />
+      <OfferCard offer={createOffer({ quantity: 0 })} businessName="Pekarna" onPress={() => { }} />
     );
 
     expect(screen.getByText('Razprodano')).toBeOnTheScreen();
@@ -78,7 +83,7 @@ describe('OfferCard', () => {
       <OfferCard
         offer={createOffer({ discountedPrice: null, originalPrice: null })}
         businessName="Pekarna"
-        onPress={() => {}}
+        onPress={() => { }}
       />
     );
 
@@ -96,7 +101,7 @@ describe('OfferCard', () => {
           quantity: null,
         })}
         businessName="Moda Urban"
-        onPress={() => {}}
+        onPress={() => { }}
       />
     );
 
@@ -109,7 +114,9 @@ describe('OfferCard', () => {
     const onPress = jest.fn();
     await render(<OfferCard offer={createOffer()} businessName="Pekarna" onPress={onPress} />);
 
-    expect(screen.getByText('🛍️')).toBeOnTheScreen();
+    expect(
+      screen.getByTestId('offer-image-placeholder')
+    ).toBeOnTheScreen();
 
     await user.press(screen.getByText('Paket svežega peciva'));
     expect(onPress).toHaveBeenCalledTimes(1);
