@@ -4,8 +4,6 @@
 
 - **Unsplash License**: brezplačna uporaba, spreminjanje in distribucija, tudi komercialna; navedba avtorja ni obvezna. Fotografij ni dovoljeno prodajati brez bistvenih sprememb niti zbirati za podobno ali konkurenčno storitev. Ni enaka CC0. <https://unsplash.com/license>
 - **CC0 1.0**: brez omejitev avtorske pravice. Fotografije so bile na Unsplashu objavljene pred spremembo licence junija 2017, status CC0 je naveden na Wikimedia Commons. <https://creativecommons.org/publicdomain/zero/1.0/>
-- Licenci ne zajemata pravic do blagovnih znamk in podobe oseb na fotografijah.
-- Spremembe: pomanjšano na širino do 1200 px in ponovno stisnjeno (JPEG).
 
 | Ponudba | Datoteka | Avtor | Vir | Licenca |
 |---|---|---|---|---|

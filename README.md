@@ -59,6 +59,7 @@ namenski zasloni za upravljanje podjetja, ekipe in statistike.
 - **Nadzor dostopa:** Row Level Security (RLS).
 - **Zaledna poslovna logika:** PostgreSQL Functions (RPC).
 - **Shranjevanje datotek:** Supabase Storage.
+- **Izbira in zajem fotografij:** Expo Image Picker, Expo File System.
 - **Zemljevidi:** React Native Maps, Leaflet, OpenStreetMap.
 - **Geolokacija:** Expo Location.
 - **Ikone in grafični prikazi:** Lucide React Native, React Native SVG.
@@ -196,18 +197,33 @@ Za uporabo oblačnega okolja Docker Desktop in lokalni Supabase nista potrebna. 
 Spremembe skupne oblačne baze izvajamo po predhodnem dogovoru ekipe.
 
 ## Demonstracijski podatki
+## Demonstracijski podatki
 
-Demonstracijski podatki za lokalno razvojno okolje so shranjeni v datoteki `supabase/seed.sql`.
+Demonstracijski podatki so shranjeni v datoteki `supabase/seed.sql`,
+fotografije ponudb pa v mapi `supabase/seed-assets/`.
 
-Za ponovno vzpostavitev lokalne baze in nalaganje demonstracijskih podatkov iz korenske mape izvedemo:
+Po zagonu lokalnega Supabase, izvedbi migracij in namestitvi
+odvisnosti mobilne aplikacije iz korenske mape izvedemo:
+
+```powershell
+npm run supabase:seed-images
+```
+
+Skripta naloži fotografije v Supabase Storage in jih poveže
+s ponudbami. Že uvožene in ročno spremenjene ponudbe preskoči.
+
+Za ponovno vzpostavitev demonstracijskih podatkov izvedemo:
 
 ```powershell
 npm run supabase:reset
+npm run supabase:seed-images
 ```
 
-**Pozor:** ukaz izbriše obstoječe lokalne podatke, ponovno izvede migracije in naloži demonstracijske podatke.
+**Pozor:** ponastavitev izbriše obstoječe lokalne podatke.
 
-Informacije o demonstracijskih uporabniških računih so navedene v dokumentaciji zalednega API-ja.
+Viri in licence fotografij so navedeni v
+[VIRI.md](supabase/seed-assets/VIRI.md).
+Informacije o demonstracijskih računih so opisane v dokumentaciji zalednega API-ja.
 
 ## Preverjanje delovanja
 
