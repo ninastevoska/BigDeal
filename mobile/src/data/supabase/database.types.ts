@@ -1,4 +1,4 @@
-
+﻿
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
@@ -644,6 +644,11 @@ isOneToOne: false
 "get_my_reservations":
 { Args: { "p_status"?: Database["public"]['Enums']["reservation_status"] }; Returns: {
               "business_id": string,"business_name": string,"can_cancel": boolean,"cancellation_reason": string,"cancelled_at": string,"city": string,"completed_at": string,"created_at": string,"currency": string,"expires_at": string,"latitude": number,"location_id": string,"location_name": string,"longitude": number,"offer_id": string,"offer_image_path": string,"offer_title": string,"original_unit_price": number,"pickup_ends_at": string,"pickup_starts_at": string,"quantity": number,"reservation_code": string,"reservation_id": string,"savings": number,"status": Database["public"]['Enums']["reservation_status"],"street_address": string,"total_price": number,"unit_price": number
+            }[]
+                           },
+"get_offer_route_destination":
+{ Args: { "p_offer_id": string }; Returns: {
+              "latitude": number,"longitude": number
             }[]
                            },
 "get_reservation_qr":
