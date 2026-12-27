@@ -82,6 +82,18 @@ s podatki poslovalnice in njenimi ponudbami.
 Uporabnik lahko odpre podrobnosti posamezne ponudbe
 in pri rezervacijskih ponudbah začne rezerviranje.
 
+#### Pot do poslovalnice
+
+Uporabnik lahko iz podrobnosti ponudbe ali zemljevida z izbiro »Kako do tja?« odpre namenski zaslon s predogledom poti.
+
+- Pridobivanje trenutne lokacije z dovoljenjem uporabnika.
+- Izbira načina potovanja: peš ali z avtom.
+- Prikaz poti, ciljne lokacije, razdalje in predvidenega časa potovanja.
+- Barva poti ustreza vrsti ponudbe oziroma poslovalnice.
+- Z gumbom »Začni navigacijo« uporabnik nadaljuje navigacijo v Google Maps.
+
+BigDeal omogoča predogled poti, navigacijo v realnem času pa prepusti zunanji aplikaciji. Funkcionalnost je dostopna tudi brez prijave.
+
 #### Ponudnikov način
 
 Ponudnikov način je dostopen prek gumba Ponudnik
