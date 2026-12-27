@@ -1,7 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import NativeMapView, { Marker } from 'react-native-maps';
+import NativeMapView, {
+  Marker,
+  Polyline,
+} from 'react-native-maps';
 
 import { AppIcon } from '@/shared/components/AppIcon';
 
@@ -12,7 +15,10 @@ import { typography } from '@/theme/typography';
 
 import type { MapViewProps } from '../mapTypes';
 
-import { getMapRegion } from '../mapUtils';
+import {
+  getMapRegion,
+  getMapMarkerAppearance,
+} from '../mapUtils';
 
 export default function MapView({
   center,
@@ -23,23 +29,93 @@ export default function MapView({
   onSelectLocation,
   onCenterChange,
   onClearSelection,
+  routePreview,
 }: MapViewProps) {
   const mapRef = useRef<NativeMapView>(null);
 
+  const [mapReady, setMapReady] = useState(false);
+  const [layoutReady, setLayoutReady] = useState(false);
+
   const { latitude, longitude } = center;
+  const routeColor = routePreview
+    ? getMapMarkerAppearance(routePreview.offerKind).color
+    : colors.primary;
 
   // Ob spremembi območja ali radija premaknemo zemljevid.
   useEffect(() => {
+    if (routePreview) return;
+
     const region = getMapRegion(
       { latitude, longitude },
       radiusMeters
     );
 
     mapRef.current?.animateToRegion(region, 250);
-  }, [latitude, longitude, radiusMeters]);
+  }, [
+    latitude,
+    longitude,
+    radiusMeters,
+    routePreview,
+  ]);
+
+  // Pri prikazu poti prilagodimo zemljevid tako,
+  // da sta vidni začetna in ciljna lokacija ter celotna pot.
+  useEffect(() => {
+    if (!mapReady || !layoutReady || !routePreview) {
+      return;
+    }
+
+    const points = [
+      ...routePreview.coordinates,
+      routePreview.destination,
+    ];
+
+    if (userLocation) {
+      points.push(userLocation);
+    }
+
+    const destination = routePreview.destination;
+
+    const hasDifferentPoints = points.some(
+      point =>
+        Math.abs(point.latitude - destination.latitude) > 0.0001 ||
+        Math.abs(point.longitude - destination.longitude) > 0.0001
+    );
+
+    if (!hasDifferentPoints) {
+      mapRef.current?.animateToRegion(
+        getMapRegion(destination, 500),
+        250
+      );
+
+      return;
+    }
+
+    mapRef.current?.fitToCoordinates(points, {
+      edgePadding: {
+        top: 50,
+        right: 40,
+        bottom: 50,
+        left: 40,
+      },
+      animated: false,
+    });
+  }, [
+    mapReady,
+    layoutReady,
+    routePreview,
+    userLocation,
+  ]);
 
   return (
-    <View style={styles.container}>
+    <View
+      style={styles.container}
+      onLayout={event => {
+        const { width, height } = event.nativeEvent.layout;
+
+        setLayoutReady(width > 0 && height > 0);
+      }}
+    >
       <NativeMapView
         ref={mapRef}
         style={styles.map}
@@ -47,8 +123,15 @@ export default function MapView({
         showsCompass
         toolbarEnabled={false}
         moveOnMarkerPress={false}
-        onPress={onClearSelection}
+        onMapReady={() => setMapReady(true)}
+        onPress={() => {
+          if (!routePreview) {
+            onClearSelection();
+          }
+        }}
         onRegionChangeComplete={region => {
+          if (routePreview) return;
+
           const nextCenter = {
             latitude: region.latitude,
             longitude: region.longitude,
@@ -57,6 +140,17 @@ export default function MapView({
           onCenterChange(nextCenter);
         }}
       >
+        {/* Izris izračunane poti. */}
+        {routePreview &&
+          routePreview.coordinates.length > 1 && (
+            <Polyline
+              coordinates={routePreview.coordinates}
+              strokeColor={routeColor}
+              strokeWidth={5}
+            />
+          )}
+
+        {/* Trenutna lokacija uporabnika. */}
         {userLocation && (
           <Marker
             coordinate={userLocation}
@@ -70,7 +164,19 @@ export default function MapView({
           </Marker>
         )}
 
-        {locations.map(location => {
+        {/* Ciljna lokacija pri prikazu poti. */}
+        {routePreview && (
+          <Marker
+            coordinate={routePreview.destination}
+            title="Ciljna lokacija"
+            accessibilityLabel="Ciljna lokacija"
+            pinColor={routeColor}
+            zIndex={10}
+          />
+        )}
+
+        {/* Označevalniki poslovalnic v običajnem načinu. */}
+        {!routePreview && locations.map(location => {
           const selected =
             location.id === selectedLocationId;
 

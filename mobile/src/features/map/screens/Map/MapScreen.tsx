@@ -5,7 +5,6 @@ import {
 } from 'react';
 
 import {
-    Linking,
     ScrollView,
     StyleSheet,
     Text,
@@ -80,6 +79,8 @@ import {
     type BottomSheetPosition,
 } from '@/shared/components/BottomSheet';
 
+import { useRouter } from 'expo-router';
+
 type ConfirmedReservation = {
     reservation: BuyerReservation;
     offer: OfferDetails;
@@ -87,6 +88,7 @@ type ConfirmedReservation = {
 
 export default function MapScreen() {
     const { width, height } = useWindowDimensions();
+    const router = useRouter();
 
     const isWide = width >= 900;
 
@@ -260,24 +262,23 @@ export default function MapScreen() {
         clearSelection();
     }
 
-    async function handleDirections(
-        location: MapLocation
-    ) {
+    function handleDirections(location: MapLocation) {
         setDirectionsError('');
 
-        const destination = encodeURIComponent(
-            `${location.latitude},${location.longitude}`
-        );
-
-        const url =
-            'https://www.google.com/maps/dir/' +
-            `?api=1&destination=${destination}`;
-
         try {
-            await Linking.openURL(url);
+            router.push({
+                pathname: '/route',
+                params: {
+                    latitude: String(location.latitude),
+                    longitude: String(location.longitude),
+                    businessName: location.businessName,
+                    address: `${location.streetAddress}, ${location.city}`,
+                    offerKind: location.offerKind,
+                },
+            });
         } catch {
             setDirectionsError(
-                'Navigacije ni bilo mogoče odpreti.'
+                'Prikaza poti ni bilo mogoče odpreti.'
             );
         }
     }

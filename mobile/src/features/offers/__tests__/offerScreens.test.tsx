@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native';
-import { Linking } from 'react-native';
 
 import {
   publicCatalogRepository,
@@ -29,6 +28,14 @@ jest.mock('@/data/repositories/publicCatalogRepository', () => ({
     getOffers: jest.fn(),
     getById: jest.fn(),
   },
+}));
+
+const mockRouter = {
+  push: jest.fn(),
+};
+
+jest.mock('expo-router', () => ({
+  useRouter: () => mockRouter,
 }));
 
 const mockSupabase = supabase as unknown as SupabaseMock;
@@ -561,12 +568,8 @@ describe('PromotionDetailsScreen', () => {
     });
   });
 
-  it('»Kako do tja?« odpre navigacijo do naslova', async () => {
+  it('»Kako do tja?« odpre prikaz poti do akcije', async () => {
     const user = userEvent.setup();
-
-    const openURL = jest
-      .spyOn(Linking, 'openURL')
-      .mockResolvedValue(undefined);
 
     mockRepository.getById.mockResolvedValue(promotion);
 
@@ -576,14 +579,19 @@ describe('PromotionDetailsScreen', () => {
 
     await screen.findByText('Druga kava za polovično ceno');
 
-    await user.press(screen.getByText('Kako do tja?'));
-
-    expect(openURL).toHaveBeenCalledWith(
-      'https://www.google.com/maps/dir/?api=1&destination=' +
-        encodeURIComponent('Glavni trg 5, 2000, Maribor, SI')
+    await user.press(
+      screen.getByText('Kako do tja?')
     );
 
-    openURL.mockRestore();
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/route',
+      params: {
+        offerId: promotion.id,
+        businessName: promotion.businessName,
+        address: 'Glavni trg 5, 2000, Maribor, SI',
+        offerKind: 'PROMOTION',
+      },
+    });
   });
 
   it('gumb nazaj pokliče onBack', async () => {
@@ -712,14 +720,12 @@ describe('ReservableDetailsScreen', () => {
     ).toBeOnTheScreen();
   });
 
-  it('omogoča navigacijo do lokacije prevzema', async () => {
+  it('omogoča prikaz poti do lokacije prevzema', async () => {
     const user = userEvent.setup();
 
-    const openURL = jest
-      .spyOn(Linking, 'openURL')
-      .mockResolvedValue(undefined);
+    const details = createDetails();
 
-    mockRepository.getById.mockResolvedValue(createDetails());
+    mockRepository.getById.mockResolvedValue(details);
 
     await render(
       <ReservableDetailsScreen offerId="r1" onBack={() => {}} />
@@ -731,12 +737,15 @@ describe('ReservableDetailsScreen', () => {
       screen.getByText('Kako do tja?')
     );
 
-    expect(openURL).toHaveBeenCalledWith(
-      'https://www.google.com/maps/dir/?api=1&destination=' +
-        encodeURIComponent('Glavni trg 5, 2000, Maribor, SI')
-    );
-
-    openURL.mockRestore();
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/route',
+      params: {
+        offerId: details.id,
+        businessName: details.businessName,
+        address: 'Glavni trg 5, 2000, Maribor, SI',
+        offerKind: 'RESERVABLE',
+      },
+    });
   });
 });
 
