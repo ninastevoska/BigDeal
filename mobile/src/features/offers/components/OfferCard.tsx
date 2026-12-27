@@ -71,10 +71,6 @@ export function OfferCard({
   const isPromotion = offer.type === 'PROMOTION';
   const isSoldOut = offer.quantity === 0;
 
-  const accentColor = isPromotion
-    ? colors.offerPromotion
-    : colors.offerReservable;
-
   const actionLabel = isPromotion
     ? 'Poglej akcijo'
     : isSoldOut || offer.quantity === null

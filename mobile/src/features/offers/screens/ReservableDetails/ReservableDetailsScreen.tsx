@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import {
+  Linking,
   Platform,
   Pressable,
   ScrollView,
   Share,
-  StyleSheet,
   Text,
   View,
 } from 'react-native';
@@ -18,11 +18,11 @@ import {
 import { LoadingState } from '@/shared/components/LoadingState';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { colors } from '@/theme/colors';
-import { spacing } from '@/theme/spacing';
-import { radius } from '@/theme/radius';
-import { typography } from '@/theme/typography';
 import { AppIcon } from '@/shared/components/AppIcon';
-import { ImageGallery } from '@/shared/components/ImageGallery';
+import { OfferDetailsHeader } from '../../components/OfferDetailsHeader';
+import { OfferDetailsLocation } from '../../components/OfferDetailsLocation';
+import { OfferTerms } from '../../components/OfferTerms';
+import { offerDetailsStyles as styles } from '../../offerDetailsStyles';
 
 type Props = {
   offerId: string;
@@ -221,338 +221,197 @@ export default function ReservableDetailsScreen({ offerId, onBack, onReserve }: 
   const fullAddress = [offer.streetAddress, offer.postalCode, offer.city, offer.countryCode]
     .filter(Boolean).join(', ');
 
+  async function openDirections() {
+    if (!fullAddress) return;
+
+    const url =
+      `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(fullAddress)}`;
+
+    try {
+      await Linking.openURL(url);
+    } catch {
+      setMessage('Zemljevida ni bilo mogoče odpreti.');
+    }
+  }
+
   const saving = offer.originalPrice !== null && offer.discountedPrice !== null
     ? Math.max(0, offer.originalPrice - offer.discountedPrice)
     : null;
 
   const nextSlot = offer.pickupSlots[0]; //pickup slots je seznam terminov, pridobimo prvi element seznama
 
-  const canReserve = (offer.availableQuantity ?? 0) > 0
-    && offer.discountedPrice !== null
-    && offer.pickupSlots.length > 0;
-
+  const canReserve =
+    (offer.availableQuantity ?? 0) > 0 &&
+    offer.discountedPrice !== null &&
+    offer.pickupSlots.length > 0;
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.hero}>
-          <View style={styles.topRow}>
-            <Pressable style={styles.roundButton} onPress={onBack} accessibilityLabel="Nazaj">
-              <AppIcon name="chevron-left" color={colors.primary} />
-            </Pressable>
+        <OfferDetailsHeader
+          key={`header-${offer.id}`}
+          title={offer.title}
+          imageUrls={
+            offer.imageUrls?.length
+              ? offer.imageUrls
+              : [offer.imageUrl]
+          }
+          saved={saved}
+          onBack={onBack}
+          onShare={shareOffer}
+          onToggleSaved={toggleSaved}
+        />
 
-            <View style={styles.topActions}>
-              <Pressable style={styles.roundButton} onPress={shareOffer} accessibilityLabel="Deli ponudbo">
-                <AppIcon name="share" color={colors.primary} size={22} />
-              </Pressable>
-
-              <Pressable style={styles.roundButton} onPress={toggleSaved} accessibilityLabel="Shrani ponudbo" accessibilityState={{ selected: saved }}>
-                <AppIcon
-                  name="heart"
-                  size={23}
-                  color={colors.primary}
-                  fill={saved ? colors.primary : 'none'}
-                />
-              </Pressable>
-            </View>
-          </View>
-
-          {offer.imageUrls?.length || offer.imageUrl ? (
-            <ImageGallery
-              key={offer.id}
-              imageUrls={
-                offer.imageUrls?.length
-                  ? offer.imageUrls
-                  : [offer.imageUrl]
-              }
-              title={offer.title}
-            />
-          ) : (
-            <View testID="offer-details-placeholder">
-              <AppIcon
-                name="shopping-bag"
-                size={76}
-                color={colors.primary}
-              />
-            </View>
-          )}
-
-          {offer.discountPercentage !== null && (
-            <Text style={styles.heroDiscount}>
-              −{offer.discountPercentage.toLocaleString('sl-SI')} %
-            </Text>
-          )}
-        </View>
-
-        <View style={styles.content}>
-          <Text style={styles.badge}>Za prevzem v trgovini</Text>
+        <View style={styles.titleGroup}>
           <Text style={styles.title}>{offer.title}</Text>
 
-          <View style={styles.businessCard}>
-            <AppIcon name="store" size={26} color={colors.primary} />
+          <View style={styles.businessRow}>
             <View style={styles.businessInfo}>
-              <Text style={styles.businessName}>{offer.businessName}</Text>
-              <Text style={styles.locationName}>{offer.locationName}</Text>
+              <Text style={styles.businessName}>
+                {offer.businessName}
+              </Text>
+
+              <Text style={styles.locationName}>
+                {offer.locationName}
+              </Text>
             </View>
 
-            <Pressable style={styles.followButton} onPress={toggleFollowing}>
-              <Text style={styles.followText}>{following ? 'Slediš' : 'Sledi'}</Text>
+            <Pressable
+              style={styles.followButton}
+              accessibilityRole="button"
+              onPress={toggleFollowing}
+            >
+              <Text style={styles.followText}>
+                {following ? 'Slediš' : 'Sledi'}
+              </Text>
             </Pressable>
           </View>
+        </View>
 
-          <View style={styles.priceRow}>
-            <Text style={styles.price}>{formatPrice(offer.discountedPrice, offer.currency)}</Text>
+        <View style={styles.reservationCard}>
+          <View style={styles.priceGroup}>
+            <View style={styles.priceRow}>
+              <Text style={styles.price}>
+                {formatPrice(offer.discountedPrice, offer.currency)}
+              </Text>
 
-            {offer.originalPrice !== null && (
-              <Text style={styles.oldPrice}>{formatPrice(offer.originalPrice, offer.currency)}</Text>
-            )}
+              {saving !== null && saving > 0 && (
+                <Text style={styles.oldPrice}>
+                  {formatPrice(offer.originalPrice, offer.currency)}
+                </Text>
+              )}
+            </View>
 
             {saving !== null && saving > 0 && (
-              <Text style={styles.savings}>Prihraniš {formatPrice(saving, offer.currency)}</Text>
+              <Text style={styles.savings}>
+                Prihraniš {formatPrice(saving, offer.currency)}
+              </Text>
             )}
           </View>
+        </View>
 
-          <View style={styles.detailsCard}>
-            <View style={styles.detailRow}>
-              <AppIcon name="package" size={22} color={colors.primary} />
+        <View style={styles.informationGroup}>
+          <View style={styles.infoRow}>
+            <AppIcon
+              name="package"
+              size={20}
+              color={colors.offerReservable}
+            />
 
-              <View style={styles.detailContent}>
-                <Text style={styles.detailLabel}>Na voljo</Text>
-                <Text style={styles.detailValue}>
-                  {offer.availableQuantity === null
-                    ? 'Podatek ni na voljo'
-                    : offer.availableQuantity === 0
-                      ? 'Razprodano'
-                      : `Še ${offer.availableQuantity} kosov`}
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.detailRow}>
-              <AppIcon name="clock" size={22} color={colors.primary} />
-
-              <View style={styles.detailContent}>
-                <Text style={styles.detailLabel}>Najbližji termin prevzema</Text>
-                <Text style={styles.detailValue}>
-                  {nextSlot
-                    ? `${formatPickupTime(nextSlot.startsAt)} – ${formatPickupTime(nextSlot.endsAt)}`
-                    : 'Trenutno ni terminov'}
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.detailRow}>
-              <AppIcon name="map-pin" size={22} color={colors.primary} />
-
-              <View style={styles.detailContent}>
-                <Text style={styles.detailLabel}>Naslov</Text>
-                <Text style={styles.detailValue}>
-                  {fullAddress || 'Naslov ni na voljo'}
-                </Text>
-              </View>
-            </View>
+            <Text
+              style={[
+                styles.infoText,
+                (offer.availableQuantity ?? 0) > 0 &&
+                styles.availableText,
+              ]}
+            >
+              {offer.availableQuantity === null
+                ? 'Podatek ni na voljo'
+                : offer.availableQuantity === 0
+                  ? 'Razprodano'
+                  : `Še ${offer.availableQuantity} kosov`}
+            </Text>
           </View>
 
-          {offer.description ? (
-            <View style={styles.descriptionCard}>
-              <Text style={styles.descriptionTitle}>Opis ponudbe</Text>
-              <Text style={styles.descriptionText}>{offer.description}</Text>
-            </View>
-          ) : null}
+          <View style={styles.infoRow}>
+            <AppIcon
+              name="clock"
+              size={20}
+              color={colors.primary}
+            />
 
-          {offer.terms ? (
-            <View style={styles.descriptionCard}>
-              <Text style={styles.descriptionTitle}>Pogoji ponudbe</Text>
-              <Text style={styles.descriptionText}>{offer.terms}</Text>
+            <View style={styles.infoContent}>
+              <Text style={styles.infoLabel}>
+                Najbližji termin prevzema
+              </Text>
+
+              <Text style={styles.infoText}>
+                {nextSlot
+                  ? `${formatPickupTime(nextSlot.startsAt)} – ${formatPickupTime(nextSlot.endsAt)}`
+                  : 'Trenutno ni terminov'}
+              </Text>
             </View>
-          ) : null}
+          </View>
         </View>
+
+        <View style={styles.actionGroup}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Rezerviraj ponudbo"
+            disabled={!canReserve}
+            onPress={startReservation}
+            style={({ pressed }) => [
+              styles.actionButton,
+              styles.reserveButton,
+              !canReserve && styles.disabledButton,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text style={styles.actionText}>
+              {canReserve
+                ? 'Rezerviraj'
+                : offer.availableQuantity === 0
+                  ? 'Razprodano'
+                  : 'Ni na voljo'}
+            </Text>
+          </Pressable>
+
+          <Text style={styles.actionCaption}>
+            Plačilo ob osebnem prevzemu
+          </Text>
+        </View>
+
+        <View style={styles.divider} />
+
+        {Boolean(offer.description?.trim()) && (
+          <>
+            <Text style={styles.description}>
+              {offer.description}
+            </Text>
+
+            <View style={styles.divider} />
+          </>
+        )}
+
+        <OfferDetailsLocation
+          address={fullAddress}
+          onDirections={openDirections}
+        />
+
+        <OfferTerms
+          key={`terms-${offer.id}`}
+          title="Pogoji prevzema"
+          terms={offer.terms}
+        />
       </ScrollView>
 
-      {message !== '' && <Text style={styles.message}>{message}</Text>}
-
-      <View style={styles.bottomBar}>
-        <View style={styles.bottomPrice}>
-          <Text style={styles.bottomPriceText}>{formatPrice(offer.discountedPrice, offer.currency)}</Text>
-          <Text style={styles.bottomCaption}>plačaš v trgovini</Text>
-        </View>
-
-        <Pressable
-          style={[styles.reserveButton, !canReserve && styles.disabledButton]}
-          disabled={!canReserve}
-          onPress={startReservation}
-          accessibilityLabel="Rezerviraj ponudbo"
+      {message !== '' && (
+        <Text
+          style={styles.message}
+          accessibilityLiveRegion="polite"
         >
-          <Text style={styles.reserveButtonText}>
-            {canReserve
-              ? 'Rezerviraj'
-              : offer.availableQuantity === 0
-                ? 'Razprodano'
-                : 'Ni na voljo'}
-          </Text>
-        </Pressable>
-      </View>
+          {message}
+        </Text>
+      )}
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-
-  loadingBack: { padding: spacing.lg },
-
-  backText: { color: colors.primary, ...typography.bodySmall },
-
-  scrollContent: { paddingBottom: spacing.xl },
-
-  hero: {
-    minHeight: 245,
-    paddingBottom: spacing.md,
-    gap: spacing.sm,
-    backgroundColor: colors.accentSoft,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-    alignItems: 'center',
-  },
-
-  topRow: {
-    width: '100%', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-  },
-
-  topActions: { flexDirection: 'row', gap: spacing.sm },
-
-  roundButton: {
-    backgroundColor: colors.surface, borderRadius: radius.full,
-    width: 42, height: 42, alignItems: 'center', justifyContent: 'center',
-  },
-
-  roundText: { fontSize: 28, color: colors.primary, lineHeight: 34 },
-
-  basketIcon: { fontSize: 87, marginTop: spacing.md },
-
-  heroDiscount: {
-    alignSelf: 'flex-start', marginTop: 'auto', marginBottom: spacing.sm,
-    backgroundColor: colors.accent, borderRadius: radius.sm,
-    color: colors.primary, fontWeight: '700', paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs, fontSize: 15,
-  },
-
-  content: { padding: spacing.lg, gap: spacing.md },
-
-  badge: {
-    alignSelf: 'flex-start', backgroundColor: colors.primary, color: colors.textInverse,
-    paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.sm,
-    fontSize: 12, fontWeight: '700',
-  },
-
-  title: { ...typography.screenTitle, color: colors.text },
-
-  businessCard: {
-    flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface,
-    borderRadius: radius.lg, padding: spacing.md, gap: spacing.sm,
-  },
-
-  storeIcon: { fontSize: 26 },
-
-  businessInfo: { flex: 1 },
-
-  businessName: { ...typography.cardTitle, color: colors.text },
-
-  locationName: { ...typography.caption, color: colors.textSecondary },
-
-  followButton: {
-    paddingHorizontal: spacing.lg, paddingVertical: spacing.sm,
-    borderRadius: radius.full, borderWidth: 1, borderColor: colors.primary,
-  },
-
-  followText: { color: colors.primary, fontWeight: '600' },
-
-  priceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-
-  price: { ...typography.price, color: colors.primary },
-
-  oldPrice: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    textDecorationLine: 'line-through',
-  },
-
-  savings: {
-    backgroundColor: colors.accentSoft,
-    color: colors.primary,
-    padding: spacing.xs,
-    borderRadius: radius.sm,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-
-  detailsCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    overflow: 'hidden',
-  },
-
-  detailRow: {
-    flexDirection: 'row', padding: spacing.md, gap: spacing.sm,
-    borderBottomWidth: 1, borderBottomColor: colors.border,
-  },
-
-  detailIcon: { fontSize: 20 },
-
-  detailContent: { flex: 1 },
-
-  detailLabel: { ...typography.caption, color: colors.textSecondary },
-
-  detailValue: {
-    ...typography.bodySmall,
-    color: colors.text,
-    fontWeight: '600',
-  },
-
-  descriptionCard: {
-    backgroundColor: colors.surface,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-  },
-
-  descriptionTitle: {
-    ...typography.cardTitle,
-    color: colors.text,
-    marginBottom: spacing.sm,
-  },
-
-  descriptionText: { ...typography.bodySmall, color: colors.text },
-
-  message: {
-    ...typography.bodySmall,
-    color: colors.primary,
-    backgroundColor: colors.accentSoft,
-    padding: spacing.md,
-    borderRadius: radius.md,
-  },
-
-  bottomBar: {
-    flexDirection: 'row', padding: spacing.md, backgroundColor: colors.surface,
-    borderTopWidth: 1, borderTopColor: colors.border, gap: spacing.sm,
-    alignItems: 'center',
-  },
-
-  bottomPrice: { minWidth: 92 },
-
-  bottomPriceText: { ...typography.cardTitle, color: colors.primary },
-
-  bottomCaption: { ...typography.caption, color: colors.textSecondary },
-
-  reserveButton: {
-    flex: 1, backgroundColor: colors.primary, borderRadius: radius.md,
-    paddingVertical: spacing.md, alignItems: 'center', justifyContent: 'center',
-  },
-
-  reserveButtonText: { ...typography.button, color: colors.textInverse },
-
-  disabledButton: { backgroundColor: colors.disabled },
-});
