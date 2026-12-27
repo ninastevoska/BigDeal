@@ -57,14 +57,15 @@ describe('CategoryCard', () => {
 });
 
 describe('OfferCard', () => {
-  it('rezervacijska ponudba prikaže ceni, popust in zalogo', async () => {
+  it('rezervacijska ponudba prikaže ceni, zalogo in gumb za rezervacijo', async () => {
     await render(
       <OfferCard offer={createOffer()} businessName="Pekarna Zlato Zrno" onPress={() => { }} />
     );
 
     expect(screen.getByText('Paket svežega peciva')).toBeOnTheScreen();
     expect(screen.getByText('Pekarna Zlato Zrno')).toBeOnTheScreen();
-    expect(screen.getByText('-50 %')).toBeOnTheScreen();
+    expect(screen.queryByText('-50 %')).not.toBeOnTheScreen();
+    expect(screen.getByText('Rezerviraj')).toBeOnTheScreen();
     expect(screen.getByText('4,00 €')).toBeOnTheScreen();
     expect(screen.getByText('8,00 €')).toBeOnTheScreen();
     expect(screen.getByText('Na zalogi: 12')).toBeOnTheScreen();
@@ -76,6 +77,8 @@ describe('OfferCard', () => {
     );
 
     expect(screen.getByText('Razprodano')).toBeOnTheScreen();
+    expect(screen.getByText('Poglej ponudbo')).toBeOnTheScreen();
+    expect(screen.queryByText('Rezerviraj')).not.toBeOnTheScreen();
   });
 
   it('ponudba brez cene prikaže ustrezno besedilo', async () => {
@@ -105,7 +108,9 @@ describe('OfferCard', () => {
       />
     );
 
-    expect(screen.getByText('Akcija v trgovini')).toBeOnTheScreen();
+    expect(screen.getByText('-20 %')).toBeOnTheScreen();
+    expect(screen.getByText('Poglej akcijo')).toBeOnTheScreen();
+    expect(screen.queryByText('Rezerviraj')).not.toBeOnTheScreen();
     expect(screen.queryByText(/Na zalogi/)).not.toBeOnTheScreen();
   });
 

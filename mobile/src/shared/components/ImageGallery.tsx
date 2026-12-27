@@ -142,7 +142,7 @@ export function ImageGallery({
                                 key={`${url}-${index}`}
                                 style={{
                                     width,
-                                    aspectRatio: 4 / 3,
+                                    aspectRatio: 16 / 10,
                                 }}
                             >
                                 <GalleryImage
@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
 
     gallery: {
         width: '100%',
-        aspectRatio: 4 / 3,
+        aspectRatio: 16 / 10,
         borderRadius: radius.lg,
         overflow: 'hidden',
         backgroundColor: colors.surfaceSecondary,

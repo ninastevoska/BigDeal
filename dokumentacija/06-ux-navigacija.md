@@ -158,10 +158,34 @@ Spodnja navigacija vsebuje štiri zavihke:
 
 **Domov / Zemljevid → Podrobnosti ponudbe**
 
-Podrobnosti vključujejo opis, fotografijo, ponudnika, lokacijo, veljavnost ter podatke o ceni oziroma popustu. Nadaljnje dejanje je odvisno od vrste ponudbe:
+Rezervacijske ponudbe in akcije se razlikujejo po barvnih
+poudarkih, prikazanih informacijah in glavnih uporabniških
+dejanjih.
 
-- **Promocijska ponudba (`PROMOTION`):** prikaz pogojev akcije in lokacije ponudnika; rezervacija v aplikaciji ni mogoča.
-- **Rezervacijska ponudba (`RESERVABLE`):** prikaz razpoložljivosti in možnost rezervacije.
+Pri prikazu vseh ponudb so rezervacijske ponudbe razporejene
+v vodoravnem seznamu, akcije pa v navpičnem seznamu.
+Ob izbiri posamezne vrste se ponudbe prikažejo v prilagodljivi
+mreži kartic.
+
+Kartice prikazujejo naslovno fotografijo, naziv ponudbe,
+ponudnika ter podatke, značilne za posamezno vrsto ponudbe.
+
+Podrobnosti vključujejo galerijo fotografij, opis, podatke
+ponudnika, lokacijo in razširljive pogoje, kadar so določeni.
+
+- **Akcija (`PROMOTION`):** oranžni poudarki, prikaz popusta
+  in veljavnosti ter gumb Kako do tja?. Rezervacija ni potrebna.
+- **Rezervacijska ponudba (`RESERVABLE`):** zeleni poudarki,
+  prikaz cene, prihranka, zaloge in najbližjega termina prevzema.
+  Glavno dejanje je Rezerviraj, dodatno pa je na voljo možnost
+  prikaza poti do lokacije prevzema.
+
+Glavna uporabniška dejanja so umeščena neposredno za ključnimi
+informacijami o ponudbi. Tehnične podrobnosti napak niso
+prikazane uporabniku.
+
+Opisana razporeditev je implementirana. Gumb Kako do tja?
+trenutno odpre zunanjo navigacijo.
 
 ### 3.2 Rezervacija izdelka
 

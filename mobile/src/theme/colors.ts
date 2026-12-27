@@ -24,6 +24,15 @@ export const colors = {
   success: '#287A50',
   error: '#C43D3D',
   warning: '#986015',
+
+  offerReservable: '#176B55',
+  offerReservableSoft: '#E5F1E9',
+
+  offerPromotion: '#AD501D',
+  offerPromotionSoft: '#FBEBDD',
+  
+  offerReservableAction: '#447C69',
+  offerPromotionAction: '#A96236',
 } as const;
 
 export type AppColors = typeof colors;
