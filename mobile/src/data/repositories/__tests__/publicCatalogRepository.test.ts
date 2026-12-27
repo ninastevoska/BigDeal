@@ -230,4 +230,48 @@ describe('publicCatalogRepository.getById', () => {
     expect(offer?.availableQuantity).toBeNull();
     expect(offer?.pickupSlots).toEqual([]);
   });
+
+  it('pridobi naslovno in dodatne fotografije v pravilnem vrstnem redu', async () => {
+    mockSupabase.from.mockReturnValue(
+      createQueryBuilder({
+        data: offerRow({
+          image_path: 'a.jpg',
+          offer_images: [
+            { image_path: 'c.jpg', sort_order: 3 },
+            { image_path: 'b.jpg', sort_order: 2 },
+          ],
+        }),
+        error: null,
+      })
+    );
+
+    const createSignedUrls = jest
+      .fn<(...args: unknown[]) => Promise<unknown>>()
+      .mockResolvedValue({
+        data: [
+          { path: 'a.jpg', signedUrl: 'https://signed/a.jpg' },
+          { path: 'b.jpg', signedUrl: 'https://signed/b.jpg' },
+          { path: 'c.jpg', signedUrl: 'https://signed/c.jpg' },
+        ],
+        error: null,
+      });
+
+    mockSupabase.storage.from.mockReturnValue({
+      createSignedUrls,
+    });
+
+    const offer =
+      await publicCatalogRepository.getById('offer-1');
+
+    expect(offer?.imageUrl).toBe('https://signed/a.jpg');
+
+    expect(offer?.imageUrls).toEqual([
+      'https://signed/a.jpg',
+      'https://signed/b.jpg',
+      'https://signed/c.jpg',
+    ]);
+
+    expect(mockSupabase.from).toHaveBeenCalledTimes(1);
+    expect(createSignedUrls).toHaveBeenCalledTimes(1);
+  });
 });
