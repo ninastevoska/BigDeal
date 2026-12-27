@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -23,6 +22,7 @@ import { OfferDetailsHeader } from '../../components/OfferDetailsHeader';
 import { OfferDetailsLocation } from '../../components/OfferDetailsLocation';
 import { OfferTerms } from '../../components/OfferTerms';
 import { offerDetailsStyles as styles } from '../../offerDetailsStyles';
+import { useRouter } from 'expo-router';
 
 type Props = {
   offerId: string;
@@ -44,6 +44,9 @@ function formatPickupTime(date: string) {
 }
 
 export default function ReservableDetailsScreen({ offerId, onBack, onReserve }: Props) {
+
+  const router = useRouter();
+
   const [offer, setOffer] = useState<OfferDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -221,16 +224,25 @@ export default function ReservableDetailsScreen({ offerId, onBack, onReserve }: 
   const fullAddress = [offer.streetAddress, offer.postalCode, offer.city, offer.countryCode]
     .filter(Boolean).join(', ');
 
-  async function openDirections() {
-    if (!fullAddress) return;
+  function openDirections() {
+    if (!offer || !fullAddress) return;
 
-    const url =
-      `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(fullAddress)}`;
+    setMessage('');
 
     try {
-      await Linking.openURL(url);
+      router.push({
+        pathname: '/route',
+        params: {
+          offerId: offer.id,
+          businessName: offer.businessName,
+          address: fullAddress,
+          offerKind: 'RESERVABLE',
+        },
+      });
     } catch {
-      setMessage('Zemljevida ni bilo mogoče odpreti.');
+      setMessage(
+        'Prikaza poti ni bilo mogoče odpreti.'
+      );
     }
   }
 

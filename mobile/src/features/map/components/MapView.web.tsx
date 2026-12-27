@@ -23,7 +23,6 @@ type MapResources = {
   map: Leaflet.Map;
 };
 
-
 function createLocationIcon(
   leaflet: typeof Leaflet,
   location: MapLocation,
@@ -75,7 +74,6 @@ function createLocationIcon(
   });
 }
 
-
 function createUserLocationIcon(
   leaflet: typeof Leaflet
 ): Leaflet.DivIcon {
@@ -111,6 +109,43 @@ function createUserLocationIcon(
   });
 }
 
+// Označevalnik ciljne lokacije pri prikazu poti.
+function createDestinationIcon(
+  leaflet: typeof Leaflet,
+  color: string
+): Leaflet.DivIcon {
+  const svg = `
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="36"
+      height="45"
+      viewBox="0 0 40 50"
+      aria-hidden="true"
+    >
+      <path
+        d="${MAP_PIN_PATH}"
+        fill="${color}"
+        stroke="#ffffff"
+        stroke-width="2"
+      />
+
+      <circle
+        cx="20"
+        cy="20"
+        r="6"
+        fill="#ffffff"
+      />
+    </svg>
+  `;
+
+  return leaflet.divIcon({
+    html: svg,
+    className: '',
+    iconSize: [36, 45],
+    iconAnchor: [18, 44],
+  });
+}
+
 export default function MapView({
   center,
   radiusMeters,
@@ -120,6 +155,7 @@ export default function MapView({
   onSelectLocation,
   onCenterChange,
   onClearSelection,
+  routePreview,
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -148,6 +184,7 @@ export default function MapView({
         map = leaflet.map(container, {
           zoomControl: false,
         });
+
         map.attributionControl.setPosition('topleft');
 
         leaflet.control.zoom({
@@ -192,30 +229,77 @@ export default function MapView({
     };
   }, []);
 
+  // Nastavimo vidno območje zemljevida.
   useEffect(() => {
     if (!resources) return;
 
+    const { leaflet, map } = resources;
+
+    if (routePreview) {
+      const points: Leaflet.LatLngTuple[] =
+        routePreview.coordinates.map(point => [
+          point.latitude,
+          point.longitude,
+        ]);
+
+      points.push([
+        routePreview.destination.latitude,
+        routePreview.destination.longitude,
+      ]);
+
+      if (userLocation) {
+        points.push([
+          userLocation.latitude,
+          userLocation.longitude,
+        ]);
+      }
+
+      // Prikažemo celotno pot in obe lokaciji.
+      map.fitBounds(
+        leaflet.latLngBounds(points),
+        {
+          padding: [40, 40],
+          maxZoom: 17,
+          animate: false,
+        }
+      );
+
+      return;
+    }
+
+    // Običajni način iskanja ponudb.
     const region = getMapRegion(
       { latitude, longitude },
       radiusMeters
     );
 
-    resources.map.fitBounds([
+    map.fitBounds(
       [
-        region.latitude - region.latitudeDelta / 2,
-        region.longitude - region.longitudeDelta / 2,
+        [
+          region.latitude - region.latitudeDelta / 2,
+          region.longitude - region.longitudeDelta / 2,
+        ],
+        [
+          region.latitude + region.latitudeDelta / 2,
+          region.longitude + region.longitudeDelta / 2,
+        ],
       ],
-      [
-        region.latitude + region.latitudeDelta / 2,
-        region.longitude + region.longitudeDelta / 2,
-      ],
-    ], {
-      animate: false,
-    });
-  }, [resources, latitude, longitude, radiusMeters]);
+      {
+        animate: false,
+      }
+    );
+  }, [
+    resources,
+    latitude,
+    longitude,
+    radiusMeters,
+    routePreview,
+    userLocation,
+  ]);
 
+  // Dogodke iskanja potrebujemo samo v običajnem načinu.
   useEffect(() => {
-    if (!resources) return;
+    if (!resources || routePreview) return;
 
     const { map } = resources;
 
@@ -243,9 +327,56 @@ export default function MapView({
     longitude,
     onCenterChange,
     onClearSelection,
+    routePreview,
   ]);
 
-  // Ob spremembi rezultatov osvežimo samo označevalnike.
+  // Pot in ciljno lokacijo hranimo v ločenem sloju.
+  useEffect(() => {
+    if (!resources || !routePreview) return;
+
+    const { leaflet, map } = resources;
+    const routeColor =
+      getMapMarkerAppearance(routePreview.offerKind).color;
+    const layer = leaflet.layerGroup().addTo(map);
+
+    const points: Leaflet.LatLngTuple[] =
+      routePreview.coordinates.map(point => [
+        point.latitude,
+        point.longitude,
+      ]);
+
+    if (points.length > 1) {
+      leaflet.polyline(points, {
+        color: routeColor,
+        weight: 5,
+        opacity: 1,
+        interactive: false,
+      }).addTo(layer);
+    }
+
+    leaflet.marker(
+      [
+        routePreview.destination.latitude,
+        routePreview.destination.longitude,
+      ],
+      {
+        icon: createDestinationIcon(leaflet, routeColor),
+        title: 'Ciljna lokacija',
+        alt: 'Ciljna lokacija',
+        zIndexOffset: 1000,
+        interactive: false,
+      }
+    ).addTo(layer);
+
+    return () => {
+      layer.remove();
+    };
+  }, [
+    resources,
+    routePreview,
+  ]);
+
+  // Ob spremembi rezultatov osvežimo označevalnike.
   useEffect(() => {
     if (!resources) return;
 
@@ -253,32 +384,35 @@ export default function MapView({
 
     const layer = leaflet.layerGroup().addTo(map);
 
-    for (const location of locations) {
-      const selected =
-        location.id === selectedLocationId;
+    // Pri prikazu poti druge poslovalnice niso potrebne.
+    if (!routePreview) {
+      for (const location of locations) {
+        const selected =
+          location.id === selectedLocationId;
 
-      const marker = leaflet.marker(
-        [location.latitude, location.longitude],
-        {
-          icon: createLocationIcon(
-            leaflet,
-            location,
-            selected
-          ),
-          title:
-            `${location.businessName}, ` +
-            `${location.activeOfferCount} ponudb`,
-          zIndexOffset: selected ? 1000 : 0,
-          bubblingMouseEvents: false,
-          keyboard: true,
-        }
-      );
+        const marker = leaflet.marker(
+          [location.latitude, location.longitude],
+          {
+            icon: createLocationIcon(
+              leaflet,
+              location,
+              selected
+            ),
+            title:
+              `${location.businessName}, ` +
+              `${location.activeOfferCount} ponudb`,
+            zIndexOffset: selected ? 1000 : 0,
+            bubblingMouseEvents: false,
+            keyboard: true,
+          }
+        );
 
-      marker.on('click', () => {
-        onSelectLocation(location);
-      });
+        marker.on('click', () => {
+          onSelectLocation(location);
+        });
 
-      marker.addTo(layer);
+        marker.addTo(layer);
+      }
     }
 
     if (userLocation) {
@@ -301,6 +435,7 @@ export default function MapView({
     selectedLocationId,
     userLocation,
     onSelectLocation,
+    routePreview,
   ]);
 
   return (

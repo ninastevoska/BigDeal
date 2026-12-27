@@ -25,6 +25,7 @@ Prototip uporablja demonstracijske podatke in predstavlja osnovo za nadaljnji ra
 - Rezervacija izdelkov z izbiro količine in termina osebnega prevzema.
 - Potrditev rezervacije s prikazom QR-kode.
 - Interaktivni zemljevid poslovalnic z geolokacijo, iskanjem po območju, filtriranjem in pregledom ponudb.
+- Predogled poti do poslovalnice za pešce in voznike, prikaz razdalje in predvidenega časa potovanja ter zagon navigacije v Google Maps.
 
 ### Funkcionalnosti za ponudnike
 
@@ -67,6 +68,7 @@ namenski zasloni za upravljanje podjetja, ekipe in statistike.
 - **Avtomatizirano testiranje:** Jest, React Native Testing Library, pgTAP.
 - **CI:** GitHub Actions.
 - **Razvojno okolje:** Node.js, npm, Docker, Supabase CLI.
+- **Izračun poti:** OpenRouteService, Supabase Edge Functions.
 
 ## Struktura projekta
 
@@ -181,6 +183,28 @@ npm run ios
 
 Pri uporabi fizičnega telefona ali emulatorja moramo naslov Supabase API prilagoditi napravi. Naslov `127.0.0.1` na telefonu ne kaže na razvojni računalnik.
 
+### Izračun poti do poslovalnice
+
+Za lokalno uporabo funkcionalnosti izračuna poti pridobimo API-ključ na [OpenRouteService](https://openrouteservice.org/).
+
+V datoteki `supabase/functions/.env` nastavimo:
+
+```dotenv
+ORS_API_KEY=VAS_API_KLJUC
+```
+
+Datoteke ne vključujemo v Git.
+
+Po zagonu lokalnega Supabase v ločenem terminalu iz korenske mape projekta izvedemo:
+
+```powershell
+npx supabase functions serve get-route --env-file supabase/functions/.env
+```
+
+Dodatna namestitev Deno za izvajanje funkcije ni potrebna. Brez API-ključa izračun poti ni na voljo, ostale funkcionalnosti aplikacije pa delujejo neodvisno.
+
+© openrouteservice.org by HeiGIT | Map data © OpenStreetMap contributors
+
 ### Uporaba oblačnega okolja Supabase
 
 Namesto lokalnega okolja lahko aplikacijo povežemo tudi z oblačno razvojno bazo Supabase.
@@ -196,7 +220,6 @@ Za uporabo oblačnega okolja Docker Desktop in lokalni Supabase nista potrebna. 
 
 Spremembe skupne oblačne baze izvajamo po predhodnem dogovoru ekipe.
 
-## Demonstracijski podatki
 ## Demonstracijski podatki
 
 Demonstracijski podatki so shranjeni v datoteki `supabase/seed.sql`,

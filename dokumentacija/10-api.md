@@ -170,6 +170,32 @@ const { data } = await supabase
 
 ---
 
+### 2.6 Izračun poti do poslovalnice
+
+RPC `get_offer_route_destination` na podlagi identifikatorja javno dostopne ponudbe vrne geografske koordinate pripadajoče poslovalnice.
+
+Supabase Edge Function `get-route` posreduje zahtevo za izračun poti storitvi OpenRouteService.
+
+| Vhodni parameter | Opis |
+|---|---|
+| `start` | Začetne koordinate uporabnika |
+| `destination` | Koordinate ciljne poslovalnice |
+| `mode` | Način potovanja (`walking` ali `driving`) |
+
+| Izhodni podatek | Opis |
+|---|---|
+| `coordinates` | Zaporedje koordinat poti |
+| `distanceMeters` | Dolžina poti v metrih |
+| `durationSeconds` | Predvideni čas potovanja v sekundah |
+
+Edge Function preverja veljavnost vhodnih podatkov in obravnava napake zunanjega API-ja. API-ključ `ORS_API_KEY` je dostopen izključno zalednemu sistemu.
+
+Za izračun poti se začetne in ciljne koordinate posredujejo zunanji storitvi OpenRouteService.
+
+Pred produkcijsko uporabo je treba urediti omejevanje števila zahtev in preveriti konfiguracijo dostopa do Edge Function.
+
+
+
 ## 3. Kupec (zahteva prijavo)
 
 Registracija, prijava, odjava in ponastavitev gesla potekajo prek `supabase.auth` (`signUp`, `signInWithPassword`, `signOut`, `resetPasswordForEmail`). Ime in priimek pošljemo pri registraciji v `options.data`:
@@ -458,6 +484,7 @@ Administratorja dodamo ročno v tabelo `platform_admins`.
 | Ponudnik – Ponudbe | `from('offers')`, `create_offer`, `update_offer`, `set_offer_status`, `set_offer_inventory`, `add_pickup_slot` |
 | Ponudnik – Prevzemi | `get_business_reservations`, `verify_pickup`, `confirm_pickup`, `provider_cancel_reservation` |
 | Ponudnik – Podjetje | `update_business`, `update_business_location`, `set_opening_hours`, ekipa |
+| Kako do tja? | `get_offer_route_destination`, Edge Function `get-route` |
 
 ## 8. Kode napak
 
@@ -508,6 +535,7 @@ Administratorja dodamo ročno v tabelo `platform_admins`.
 | `20261213120000_create_access_helpers_and_public_read_access.sql` | Pomožne funkcije, javni dostop (RLS), `search_offers`, `get_map_locations` |
 | `20261213120100_create_business_and_team_functions.sql` | Podjetja, poslovalnice, odpiralni časi, ekipa, administracija |
 | `20261213120200_create_offer_reservation_and_pickup_functions.sql` | Ponudbe, zaloga, termini, rezervacije, prevzemi, statistika, shranjene ponudbe, Storage |
+| `20261227201016_get_offer_route_destination.sql` | Pridobivanje koordinat poslovalnice javno dostopne ponudbe |
 
 ## 10. Povezana dokumentacija
 
