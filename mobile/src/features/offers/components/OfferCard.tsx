@@ -9,11 +9,14 @@ import { spacing } from '@/theme/spacing';
 import { radius } from '@/theme/radius';
 import { typography } from '@/theme/typography';
 
+type OfferCardLayout = 'carousel' | 'grid' | 'list';
+
 type Props = {
   offer: BuyerOffer;
   businessName: string;
   onPress: () => void;
-  horizontal?: boolean;
+  layout?: OfferCardLayout;
+  width?: number;
 };
 
 function formatPrice(price: number) {
@@ -48,7 +51,11 @@ function OfferImage({
       <AppIcon
         name={isPromotion ? 'tag' : 'shopping-bag'}
         size={36}
-        color={isPromotion ? colors.mapPromotion : colors.primary}
+        color={
+          isPromotion
+            ? colors.offerPromotion
+            : colors.offerReservable
+        }
       />
     </View>
   );
@@ -58,26 +65,46 @@ export function OfferCard({
   offer,
   businessName,
   onPress,
-  horizontal = false,
+  layout = 'grid',
+  width,
 }: Props) {
   const isPromotion = offer.type === 'PROMOTION';
+  const isSoldOut = offer.quantity === 0;
+
+  const accentColor = isPromotion
+    ? colors.offerPromotion
+    : colors.offerReservable;
+
+  const actionLabel = isPromotion
+    ? 'Poglej akcijo'
+    : isSoldOut || offer.quantity === null
+      ? 'Poglej ponudbo'
+      : 'Rezerviraj';
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={offer.title}
+      accessibilityHint={actionLabel}
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
-        horizontal && styles.horizontalCard,
-        isPromotion && styles.promotionCard,
+        layout === 'carousel' && styles.carouselCard,
+        layout === 'list' && styles.listCard,
+        layout === 'grid' && width !== undefined && { width },
         pressed && styles.pressed,
       ]}
     >
       <View
         style={[
           styles.imageBox,
-          isPromotion && styles.promotionImage,
+          layout === 'carousel' && styles.carouselImage,
+          layout === 'list' && styles.listImage,
+          {
+            backgroundColor: isPromotion
+              ? colors.offerPromotionSoft
+              : colors.offerReservableSoft,
+          },
         ]}
       >
         <OfferImage
@@ -88,26 +115,29 @@ export function OfferCard({
       </View>
 
       <View style={styles.content}>
-        {offer.discountPercentage !== null && (
-          <View style={styles.discountBadge}>
-            <Text style={styles.discount}>
-              -{offer.discountPercentage} %
-            </Text>
-          </View>
-        )}
-
         <Text style={styles.title}>
           {offer.title}
         </Text>
 
-        <Text style={styles.business} numberOfLines={1}>
+        <Text
+          style={styles.business}
+          numberOfLines={1}
+        >
           {businessName}
         </Text>
 
         {isPromotion ? (
-          <Text style={styles.promotionText}>
-            Akcija v trgovini
-          </Text>
+          <View style={styles.promotionSection}>
+            {offer.discountPercentage !== null ? (
+              <Text style={styles.promotionDiscount}>
+                -{offer.discountPercentage} %
+              </Text>
+            ) : (
+              <Text style={styles.promotionDiscount}>
+                Akcija
+              </Text>
+            )}
+          </View>
         ) : (
           <View style={styles.priceSection}>
             <View style={styles.priceRow}>
@@ -128,18 +158,39 @@ export function OfferCard({
               <View
                 style={[
                   styles.stockDot,
-                  offer.quantity === 0 && styles.soldOutDot,
+                  isSoldOut && styles.soldOutDot,
+                  offer.quantity === null &&
+                  styles.unknownStockDot,
                 ]}
               />
 
               <Text style={styles.quantity}>
-                {offer.quantity === 0
+                {isSoldOut
                   ? 'Razprodano'
-                  : `Na zalogi: ${offer.quantity ?? 0}`}
+                  : offer.quantity === null
+                    ? 'Preveri zalogo'
+                    : `Na zalogi: ${offer.quantity}`}
               </Text>
             </View>
           </View>
         )}
+
+        {/* Kartica je ena klikljiva površina brez gnezdenih gumbov. */}
+        <View
+          style={[
+            styles.cardAction,
+            {
+              backgroundColor:
+                offer.type === 'PROMOTION'
+                  ? colors.offerPromotionAction
+                  : colors.offerReservableAction,
+            },
+          ]}
+        >
+          <Text style={styles.cardActionText}>
+            {actionLabel}
+          </Text>
+        </View>
       </View>
     </Pressable>
   );
@@ -155,11 +206,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
 
-  horizontalCard: {
+  carouselCard: {
     width: 220,
   },
 
-  promotionCard: {
+  listCard: {
     width: '100%',
     flexDirection: 'row',
     alignItems: 'stretch',
@@ -170,18 +221,20 @@ const styles = StyleSheet.create({
   },
 
   imageBox: {
-    height: 126,
-    backgroundColor: colors.accentSoft,
+    height: 132,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
 
-  promotionImage: {
+  carouselImage: {
+    height: 144,
+  },
+
+  listImage: {
     width: 110,
     height: 'auto',
-    minHeight: 128,
-    backgroundColor: '#F4D9BD',
+    minHeight: 144,
   },
 
   image: {
@@ -202,20 +255,6 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
 
-  discountBadge: {
-    backgroundColor: colors.accentSoft,
-    alignSelf: 'flex-start',
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.sm,
-  },
-
-  discount: {
-    ...typography.caption,
-    color: colors.primary,
-    fontWeight: '700',
-  },
-
   title: {
     ...typography.cardTitle,
     color: colors.text,
@@ -226,27 +265,32 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
 
-  promotionText: {
-    ...typography.bodySmall,
-    color: colors.mapPromotion,
-    marginTop: spacing.xs,
+  promotionSection: {
+    marginTop: spacing.sm,
+    marginBottom: spacing.sm,
+  },
+
+  promotionDiscount: {
+    ...typography.price,
+    color: colors.offerPromotion,
   },
 
   priceSection: {
-    gap: spacing.sm,
-    marginTop: spacing.xs,
+    gap: spacing.xs,
+    marginTop: spacing.sm,
+    marginBottom: spacing.sm,
   },
 
   priceRow: {
     flexDirection: 'row',
     alignItems: 'baseline',
     flexWrap: 'wrap',
-    gap: spacing.sm,
+    gap: spacing.xs,
   },
 
   price: {
     ...typography.price,
-    color: colors.primary,
+    color: colors.offerReservable,
   },
 
   oldPrice: {
@@ -265,15 +309,53 @@ const styles = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: radius.full,
-    backgroundColor: colors.success,
+    backgroundColor: colors.offerReservable,
   },
 
   soldOutDot: {
     backgroundColor: colors.error,
   },
 
+  unknownStockDot: {
+    backgroundColor: colors.textSecondary,
+  },
+
   quantity: {
     ...typography.caption,
     color: colors.textSecondary,
+  },
+
+  action: {
+    marginTop: 'auto',
+    minHeight: 40,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
+    borderWidth: 1,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  actionText: {
+    ...typography.bodySmall,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+
+  cardAction: {
+    minHeight: 32,
+    borderRadius: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: spacing.sm,
+  },
+
+  cardActionText: {
+    fontSize: 13,
+    fontWeight: '500',
+    color: '#FFFFFF',
+    textAlign: 'center',
   },
 });

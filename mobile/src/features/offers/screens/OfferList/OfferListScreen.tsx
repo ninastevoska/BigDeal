@@ -49,6 +49,7 @@ export default function OfferListScreen({
   const [offers, setOffers] = useState<BuyerOffer[]>([]);
   const [search, setSearch] = useState('');
   const [offerType, setOfferType] = useState<OfferFilter>('ALL');
+  const [gridWidth, setGridWidth] = useState(0);
 
   const [selectedPromotion, setSelectedPromotion] =
     useState<BuyerOffer | null>(null);
@@ -107,6 +108,25 @@ export default function OfferListScreen({
   const promotionOffers = offers.filter(
     offer => offer.type === 'PROMOTION'
   );
+  const filteredOffers =
+    offerType === 'RESERVABLE'
+      ? reservableOffers
+      : promotionOffers;
+
+  // Število stolpcev prilagodimo dejanskemu prostoru.
+  const columnCount = Math.min(
+    4,
+    Math.max(
+      1,
+      Math.floor((gridWidth + spacing.md) / (160 + spacing.md))
+    )
+  );
+
+  const cardWidth = gridWidth > 0
+    ? Math.floor(
+      (gridWidth - (columnCount - 1) * spacing.md) / columnCount
+    )
+    : undefined;
 
   function handleReservationSuccess(
     reservation: BuyerReservation,
@@ -208,7 +228,7 @@ export default function OfferListScreen({
           />
 
           <CategoryChip
-            label="Promocijske"
+            label="Akcije"
             selected={offerType === 'PROMOTION'}
             onPress={() => setOfferType('PROMOTION')}
           />
@@ -232,45 +252,85 @@ export default function OfferListScreen({
               Najdenih ponudb: {offers.length}
             </Text>
 
-            {offerType !== 'PROMOTION' && (
+            {offerType === 'ALL' ? (
               <>
-                <Text style={styles.sectionTitle}>
-                  Rezervacijske ponudbe ({reservableOffers.length})
-                </Text>
+                {reservableOffers.length > 0 && (
+                  <>
+                    <Text style={styles.sectionTitle}>
+                      Rezervacijske ponudbe ({reservableOffers.length})
+                    </Text>
 
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.carousel}
-                  snapToInterval={220 + spacing.md}
-                  decelerationRate="fast"
-                >
-                  {reservableOffers.map(offer => (
-                    <OfferCard
-                      key={offer.id}
-                      offer={offer}
-                      businessName={offer.businessName}
+                    <ScrollView
+                      testID="reservable-carousel"
                       horizontal
-                      onPress={() => setSelectedReservable(offer)}
-                    />
-                  ))}
-                </ScrollView>
-              </>
-            )}
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={styles.carousel}
+                      snapToInterval={220 + spacing.md}
+                      decelerationRate="fast"
+                    >
+                      {reservableOffers.map(offer => (
+                        <OfferCard
+                          key={offer.id}
+                          offer={offer}
+                          businessName={offer.businessName}
+                          layout="carousel"
+                          onPress={() => setSelectedReservable(offer)}
+                        />
+                      ))}
+                    </ScrollView>
+                  </>
+                )}
 
-            {offerType !== 'RESERVABLE' && (
+                {promotionOffers.length > 0 && (
+                  <>
+                    <Text style={styles.sectionTitle}>
+                      Akcije ({promotionOffers.length})
+                    </Text>
+
+                    <View style={styles.offerList}>
+                      {promotionOffers.map(offer => (
+                        <OfferCard
+                          key={offer.id}
+                          offer={offer}
+                          businessName={offer.businessName}
+                          layout="list"
+                          onPress={() => setSelectedPromotion(offer)}
+                        />
+                      ))}
+                    </View>
+                  </>
+                )}
+              </>
+            ) : (
               <>
                 <Text style={styles.sectionTitle}>
-                  Promocijske ponudbe ({promotionOffers.length})
+                  {offerType === 'RESERVABLE'
+                    ? 'Rezervacijske ponudbe'
+                    : 'Akcije'}
+                  {' '}({filteredOffers.length})
                 </Text>
 
-                <View style={styles.grid}>
-                  {promotionOffers.map(offer => (
+                <View
+                  testID="filtered-offer-grid"
+                  style={styles.grid}
+                  onLayout={event =>
+                    setGridWidth(event.nativeEvent.layout.width)
+                  }
+                >
+                  {filteredOffers.map(offer => (
                     <OfferCard
                       key={offer.id}
                       offer={offer}
                       businessName={offer.businessName}
-                      onPress={() => setSelectedPromotion(offer)}
+                      layout="grid"
+                      width={cardWidth}
+                      onPress={() => {
+                        if (offer.type === 'RESERVABLE') {
+                          setSelectedReservable(offer);
+                        } else {
+                          setSelectedPromotion(offer);
+                        }
+                      }}
                     />
                   ))}
                 </View>
@@ -338,7 +398,10 @@ const styles = StyleSheet.create({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    rowGap: spacing.md,
+    gap: spacing.md,
+  },
+
+  offerList: {
+    gap: spacing.md,
   },
 });
