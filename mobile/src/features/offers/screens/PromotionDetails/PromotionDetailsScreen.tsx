@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  Image,
   Linking,
   Platform,
   Pressable,
@@ -20,6 +19,7 @@ import {
 import { LoadingState } from '@/shared/components/LoadingState';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { AppIcon } from '@/shared/components/AppIcon';
+import { ImageGallery } from '@/shared/components/ImageGallery';
 import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
 import { radius } from '@/theme/radius';
@@ -46,7 +46,6 @@ export default function PromotionDetailsScreen({ offerId, onBack }: Props) {
   const [offer, setOffer] = useState<PromotionDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [imageFailed, setImageFailed] = useState(false);
   const [saved, setSaved] = useState(false);
   const [following, setFollowing] = useState(false);
   const [message, setMessage] = useState('');
@@ -58,7 +57,6 @@ export default function PromotionDetailsScreen({ offerId, onBack }: Props) {
       setLoading(true);
       setError(false);
       setMessage('');
-      setImageFailed(false);
       setSaved(false);
       setFollowing(false);
 
@@ -105,6 +103,7 @@ export default function PromotionDetailsScreen({ offerId, onBack }: Props) {
     load();
     return () => { active = false; };
   }, [offerId]);
+
   // shranjevanje ponudbe in odstranjevanje ponudbe iz shranjenih
   async function toggleSaved() {
     if (!offer) return;
@@ -158,6 +157,7 @@ export default function PromotionDetailsScreen({ offerId, onBack }: Props) {
       setMessage('Deljenje preveri v mobilni različici aplikacije.');
       return;
     }
+
     try {
       await Share.share({ message: `${offer.title} – ${offer.businessName}` });
     } catch {
@@ -172,7 +172,9 @@ export default function PromotionDetailsScreen({ offerId, onBack }: Props) {
 
   async function openDirections() {
     if (!fullAddress) return;
+
     const url = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(fullAddress)}`;
+
     try {
       await Linking.openURL(url);
     } catch {
@@ -213,22 +215,27 @@ export default function PromotionDetailsScreen({ offerId, onBack }: Props) {
             <Pressable style={styles.roundButton} onPress={onBack} accessibilityLabel="Nazaj">
               <AppIcon name="chevron-left" color={colors.primary} />
             </Pressable>
+
             <View style={styles.topActions}>
               <Pressable style={styles.roundButton} onPress={shareOffer} accessibilityLabel="Deli ponudbo">
                 <AppIcon name="share" size={22} color={colors.primary} />
               </Pressable>
+
               <Pressable style={styles.roundButton} onPress={toggleSaved} accessibilityLabel="Shrani ponudbo" accessibilityState={{ selected: saved }}>
                 <AppIcon name="heart" size={23} color={colors.primary} fill={saved ? colors.primary : 'none'} />
               </Pressable>
             </View>
           </View>
 
-          {offer.imageUrl && !imageFailed ? (
-            <Image
-              source={{ uri: offer.imageUrl }}
-              style={styles.heroImage}
-              resizeMode="cover"
-              onError={() => setImageFailed(true)}
+          {offer.imageUrls?.length || offer.imageUrl ? (
+            <ImageGallery
+              key={offer.id}
+              imageUrls={
+                offer.imageUrls?.length
+                  ? offer.imageUrls
+                  : [offer.imageUrl]
+              }
+              title={offer.title}
             />
           ) : (
             <View style={styles.discountBox} testID="offer-details-placeholder">
@@ -248,6 +255,7 @@ export default function PromotionDetailsScreen({ offerId, onBack }: Props) {
               <Text style={styles.businessName}>{offer.businessName}</Text>
               <Text style={styles.locationName}>{offer.locationName}</Text>
             </View>
+
             <Pressable style={styles.followButton} onPress={toggleFollowing}>
               <Text style={styles.followText}>{following ? 'Slediš' : 'Sledi'}</Text>
             </Pressable>
@@ -267,6 +275,7 @@ export default function PromotionDetailsScreen({ offerId, onBack }: Props) {
                 <Text style={styles.detailValue}>Popust {formatDiscount(offer.discountPercentage)}</Text>
               </View>
             </View>
+
             <View style={styles.detailRow}>
               <AppIcon name="calendar-days" size={22} color={colors.primary} />
               <View style={styles.detailContent}>
@@ -274,6 +283,7 @@ export default function PromotionDetailsScreen({ offerId, onBack }: Props) {
                 <Text style={styles.detailValue}>Do {formatDate(offer.validUntil)}</Text>
               </View>
             </View>
+
             <View style={styles.detailRow}>
               <AppIcon name="map-pin" size={22} color={colors.primary} />
               <View style={styles.detailContent}>
@@ -310,6 +320,7 @@ export default function PromotionDetailsScreen({ offerId, onBack }: Props) {
           <AppIcon name="navigation" size={20} color={colors.textInverse} />
           <Text style={styles.directionsText}>Kako do tja?</Text>
         </Pressable>
+
         <Pressable style={styles.bottomFavorite} onPress={toggleSaved} accessibilityLabel="Shrani ponudbo" accessibilityState={{ selected: saved }}>
           <AppIcon name="heart" size={23} color={colors.primary} fill={saved ? colors.primary : 'none'} />
         </Pressable>
@@ -320,74 +331,130 @@ export default function PromotionDetailsScreen({ offerId, onBack }: Props) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
+
   loadingBack: { padding: spacing.lg },
+
   backText: { color: colors.primary, ...typography.bodySmall },
+
   scrollContent: { paddingBottom: spacing.xl },
+
   hero: {
-    height: 265,
+    minHeight: 265,
     backgroundColor: colors.accentSoft,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
+    paddingBottom: spacing.md,
+    gap: spacing.sm,
     alignItems: 'center',
   },
+
   topRow: {
     width: '100%', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
   },
+
   topActions: { flexDirection: 'row', gap: spacing.sm },
+
   roundButton: {
     backgroundColor: colors.surface, borderRadius: radius.full,
     width: 42, height: 42, alignItems: 'center', justifyContent: 'center',
   },
+
   discountBox: {
     marginTop: spacing.sm, alignItems: 'center', justifyContent: 'center',
     width: 175, height: 130, borderWidth: 2, borderStyle: 'dashed',
     borderColor: colors.border, borderRadius: radius.lg, backgroundColor: colors.surface,
   },
-  heroDiscount: { ...typography.screenTitle, fontSize: 37, color: colors.primary, marginTop: spacing.sm },
-  heroImage: { marginTop: spacing.sm, width: '75%', height: 145, borderRadius: radius.lg },
+
+  heroDiscount: {
+    ...typography.screenTitle,
+    fontSize: 37,
+    color: colors.primary,
+    marginTop: spacing.sm,
+  },
+
   content: { padding: spacing.lg, gap: spacing.md },
+
   badge: {
     alignSelf: 'flex-start', backgroundColor: colors.accent, color: colors.primary,
     paddingHorizontal: spacing.sm, paddingVertical: spacing.xs,
     borderRadius: radius.sm, fontSize: 12, fontWeight: '700',
   },
+
   title: { ...typography.screenTitle, color: colors.text },
+
   businessCard: {
     flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface,
     borderRadius: radius.lg, padding: spacing.md, gap: spacing.sm,
   },
+
   businessInfo: { flex: 1 },
+
   businessName: { ...typography.cardTitle, color: colors.text },
+
   locationName: { ...typography.caption, color: colors.textSecondary },
+
   followButton: {
     paddingHorizontal: spacing.lg, paddingVertical: spacing.sm,
     borderRadius: radius.full, borderWidth: 1, borderColor: colors.primary,
   },
+
   followText: { color: colors.primary, fontWeight: '600' },
-  note: { backgroundColor: colors.accentSoft, borderRadius: radius.md, padding: spacing.md },
+
+  note: {
+    backgroundColor: colors.accentSoft,
+    borderRadius: radius.md,
+    padding: spacing.md,
+  },
+
   noteText: { ...typography.bodySmall, color: colors.primary },
-  detailsCard: { backgroundColor: colors.surface, borderRadius: radius.lg, overflow: 'hidden' },
+
+  detailsCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    overflow: 'hidden',
+  },
+
   detailRow: {
-    flexDirection: 'row', padding: spacing.md, gap: spacing.md,
+    flexDirection: 'row', padding: spacing.md, gap: spacing.sm,
     borderBottomWidth: 1, borderBottomColor: colors.border,
   },
+
   detailContent: { flex: 1 },
+
   detailLabel: { ...typography.caption, color: colors.textSecondary },
+
   detailValue: { ...typography.bodySmall, color: colors.text, fontWeight: '600' },
-  descriptionCard: { backgroundColor: colors.surface, padding: spacing.lg, borderRadius: radius.lg },
-  descriptionTitle: { ...typography.cardTitle, color: colors.text, marginBottom: spacing.sm },
+
+  descriptionCard: {
+    backgroundColor: colors.surface,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+  },
+
+  descriptionTitle: {
+    ...typography.cardTitle,
+    color: colors.text,
+    marginBottom: spacing.sm,
+  },
+
   descriptionText: { ...typography.bodySmall, color: colors.text },
+
   message: { ...typography.bodySmall, color: colors.primary },
+
   bottomBar: {
     flexDirection: 'row', padding: spacing.md, backgroundColor: colors.surface,
     borderTopWidth: 1, borderTopColor: colors.border, gap: spacing.sm,
   },
+
   directionsButton: {
     flex: 1, backgroundColor: colors.primary, borderRadius: radius.md,
     paddingVertical: spacing.md, flexDirection: 'row', gap: spacing.sm, alignItems: 'center', justifyContent: 'center',
   },
+
   directionsText: { ...typography.button, color: colors.textInverse },
+
   disabledButton: { backgroundColor: colors.disabled },
+
   bottomFavorite: {
     width: 46, justifyContent: 'center', alignItems: 'center',
     borderWidth: 1, borderColor: colors.primary, borderRadius: radius.md,
