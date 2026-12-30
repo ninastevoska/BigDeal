@@ -331,20 +331,26 @@ SELECT lives_ok(
 
 RESET ROLE;
 
--- Drug uporabnik fotografije prvega ne vidi in je ne more izbrisati.
+-- Drug uporabnik fotografije prvega ne vidi. Brisanje prek SQL v Supabase
+-- blokira že Storage (storage.protect_delete), zato preverimo vidnost.
+-- ID kupca shranimo prej, ker prijavljen uporabnik tabele auth.users ne bere.
+SELECT set_config(
+    'test.kupec_id',
+    (SELECT id::TEXT FROM auth.users WHERE email = 'kupec@bigdeal.test'),
+    TRUE
+);
+
 SELECT test_helpers.authenticate_as('ponudnik@bigdeal.test');
-
-DELETE FROM storage.objects WHERE bucket_id = 'profile-avatars';
-
-RESET ROLE;
 
 SELECT is(
     (SELECT COUNT(*)::INT FROM storage.objects
       WHERE bucket_id = 'profile-avatars'
-        AND name = (SELECT id FROM auth.users WHERE email = 'kupec@bigdeal.test')::TEXT || '/avatar.jpg'),
-    1,
-    'Drug uporabnik tuje profilne fotografije ne more izbrisati'
+        AND name LIKE current_setting('test.kupec_id') || '/%'),
+    0,
+    'Drug uporabnik tujih profilnih fotografij ne vidi'
 );
+
+RESET ROLE;
 
 SELECT * FROM finish();
 
