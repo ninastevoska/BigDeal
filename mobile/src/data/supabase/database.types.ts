@@ -423,14 +423,14 @@ isOneToOne: true
                   ]
                 },"profiles": {
                   Row: {
-                    "avatar_path": string | null,"created_at": string,"first_name": string,"id": string,"last_name": string,"personalization_enabled": boolean,"phone": string | null,"updated_at": string
+                    "avatar_path": string | null,"birth_date": string | null,"created_at": string,"first_name": string,"id": string,"last_name": string,"personalization_enabled": boolean,"phone": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_path"?: string | null,"created_at"?: string,"first_name"?: string,"id": string,"last_name"?: string,"personalization_enabled"?: boolean,"phone"?: string | null,"updated_at"?: string
+                    "avatar_path"?: string | null,"birth_date"?: string | null,"created_at"?: string,"first_name"?: string,"id": string,"last_name"?: string,"personalization_enabled"?: boolean,"phone"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "avatar_path"?: string | null,"created_at"?: string,"first_name"?: string,"id"?: string,"last_name"?: string,"personalization_enabled"?: boolean,"phone"?: string | null,"updated_at"?: string
+                    "avatar_path"?: string | null,"birth_date"?: string | null,"created_at"?: string,"first_name"?: string,"id"?: string,"last_name"?: string,"personalization_enabled"?: boolean,"phone"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
 

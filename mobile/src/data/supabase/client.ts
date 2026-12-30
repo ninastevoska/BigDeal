@@ -27,6 +27,8 @@ export const supabase = createClient<Database>(
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: Platform.OS === 'web',
+      // PKCE potrebujemo za prijavo z Googlom v mobilni aplikaciji.
+      flowType: 'pkce',
     },
   }
 );
