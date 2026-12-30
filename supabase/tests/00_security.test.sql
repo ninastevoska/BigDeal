@@ -40,7 +40,7 @@ SELECT is(
               'notify_business_members', 'assert_can_grant_permissions', 'make_point',
               'hash_token', 'raise_api_error', 'expire_overdue_reservations',
               'issue_reservation_token', 'generate_reservation_code', 'release_reservation',
-              'handle_new_user', 'set_updated_at'
+              'handle_new_user', 'set_updated_at', 'validate_profile'
           ])
           AND (
               has_function_privilege('anon', p.oid, 'EXECUTE')

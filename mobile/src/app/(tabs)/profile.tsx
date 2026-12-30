@@ -1,5 +1,5 @@
-import ComingSoonScreen from '@/shared/components/ComingSoonScreen';
+import ProfileTabScreen from '@/features/profile/screens/ProfileTab/ProfileTabScreen';
 
 export default function ProfileTab() {
-  return <ComingSoonScreen title="Profil" />;
+  return <ProfileTabScreen />;
 }

@@ -240,7 +240,6 @@ describe('Zavihki aplikacije', () => {
 
   it.each([
     ['reservations', 'Rezervacije'],
-    ['profile', 'Profil'],
   ])('zavihek %s zaenkrat prikaže zaslon v pripravi', async (route, title) => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const Tab = require(`@/app/(tabs)/${route}`).default;
@@ -249,6 +248,18 @@ describe('Zavihki aplikacije', () => {
     expect(screen.getByText(title)).toBeOnTheScreen();
     expect(screen.getByText('Zaslon je v pripravi. Funkcionalnost bo dodala ekipa.')).toBeOnTheScreen();
   });
+  it('zavihek profile odpre prijavo oziroma profil', async () => {
+    jest.doMock('@/features/profile/screens/ProfileTab/ProfileTabScreen', () => ({
+      __esModule: true,
+      default: () => <Text>Prijava ali profil</Text>,
+    }));
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const ProfileTab = require('@/app/(tabs)/profile').default;
+    await render(<ProfileTab />);
+
+    expect(screen.getByText('Prijava ali profil')).toBeOnTheScreen();
+  });
+
   it('zavihek map odpre zaslon zemljevida', async () => {
     jest.doMock('@/features/map/screens/Map/MapScreen', () => ({
       __esModule: true,

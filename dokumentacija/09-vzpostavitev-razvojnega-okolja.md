@@ -177,6 +177,36 @@ npx supabase db reset
 
 **Pozor:** ponastavitev izbriše lokalne podatke, ponovno izvede migracije in naloži demonstracijske podatke iz `supabase/seed.sql`, vključno z demo računi (glej [Zaledni API](10-api.md#13-demo-računi-samo-lokalno)).
 
+### 7.1 Prijava, registracija in e-pošta
+
+Nastavitve prijave so v `supabase/config.jsonc` (razdelek `auth`). Po spremembi te datoteke Supabase znova zaženemo, sicer nastavitve ne veljajo:
+
+```powershell
+npx supabase stop
+npx supabase start
+```
+
+- **E-pošta:** lokalni Supabase sporočil ne pošilja zares. Kode za potrditev računa, ponastavitev gesla in spremembo e-pošte najdemo v Mailpitu na `http://127.0.0.1:54324`.
+- **Demo računi** (`kupec@bigdeal.test` itd.) so že potrjeni in delujejo z geslom `BigDeal123!`.
+- **Nov račun** je treba potrditi s kodo iz e-pošte. Geslo mora imeti vsaj 8 znakov s črkami in številkami.
+
+### 7.2 Prijava z Google računom (neobvezno)
+
+Gumb »Nadaljuj z Google računom« se pokaže samo, ko je Google vklopljen. Za vklop:
+
+1. V [Google Cloud Console](https://console.cloud.google.com/apis/credentials) ustvarimo **OAuth client ID** vrste *Web application*.
+2. Pod **Authorized redirect URIs** dodamo `http://127.0.0.1:54321/auth/v1/callback`.
+3. V datoteko `supabase/.env` (ni v Gitu) vpišemo skrivnost:
+
+   ```dotenv
+   SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET=VAS_GOOGLE_CLIENT_SECRET
+   ```
+
+4. V `supabase/config.jsonc` pod `auth.external.google` nastavimo `"enabled": true` in v `"client_id"` vpišemo Client ID. Te spremembe ne pošiljamo v Git, ker ima vsak član svoj Google projekt.
+5. Supabase znova zaženemo (`npx supabase stop`, `npx supabase start`).
+
+Na telefonu se po prijavi z Googlom aplikacija vrne prek sheme `mobiletemp://` (v Expo Go prek `exp://`). Dovoljeni povratni naslovi so v `auth.additional_redirect_urls`.
+
 ## 8. Pravila ekipnega razvoja
 
 - Vsak član uporablja svojo lokalno bazo; dostop do oblaka ni potreben za lokalni razvoj.
