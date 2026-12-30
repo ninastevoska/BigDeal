@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState,useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -10,6 +10,7 @@ import type {
 } from '@/data/repositories/publicCatalogRepository';
 
 import { publicCatalogRepository } from '@/data/repositories/publicCatalogRepository';
+import { savedOffersRepository } from '@/data/repositories/savedOffersRepository';
 import type { BuyerReservation } from '@/data/repositories/buyerReservationRepository';
 
 import { OfferCard } from '../../components/OfferCard';
@@ -65,6 +66,12 @@ export default function OfferListScreen({
 
   const [refreshVersion, setRefreshVersion] = useState(0);
 
+  const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
+  const [favoritesLoading, setFavoritesLoading] = useState(true);
+  const [favoritePendingIds, setFavoritePendingIds] = useState<Set<string>>(new Set());
+  const favoritePendingRef = useRef<Set<string>>(new Set());
+  const [favoriteMessage, setFavoriteMessage] = useState('');
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
@@ -100,6 +107,62 @@ export default function OfferListScreen({
       clearTimeout(timer);
     };
   }, [category.slug, search, offerType, refreshVersion]);
+
+  // Ob prihodu na seznam (tudi po vrnitvi iz podrobnosti) osvežimo srčke.
+  useEffect(() => { // preverimo ali je uporabnik trenutno na katerem od naslednjih pogledov
+    if (selectedPromotion || selectedReservable || reservationOfferId || confirmedReservation) return;
+
+    let active = true;//pove ali je trenutna izvedba use effect še veljavna
+    setFavoritesLoading(true); // spremeni stanje aplikacije in sporoci da se priljubljene ponudbe trenutno nalagajo
+
+    savedOffersRepository.getSavedOfferIds()
+      .then(ids => {
+        if (active) {
+          setSavedIds(ids);// v njem hranimo mnozico id jev priljubljenih ponudb
+          setFavoriteMessage('');
+        }
+      })
+      .catch(() => {
+        if (active) setFavoriteMessage('Priljubljenih trenutno ni bilo mogoče naložiti.');
+      })
+      .finally(() => {
+        if (active) setFavoritesLoading(false);// nalaganje priljubljenih zakljucilo
+      });
+
+    return () => { active = false; };
+  }, [offers, selectedPromotion, selectedReservable, reservationOfferId, confirmedReservation]);
+
+  async function handleToggleFavorite(offerId: string) {
+    if (favoritesLoading || favoritePendingRef.current.has(offerId)) return;// funkcija se ne izvede če se priljubljene ponudbe trenutno nalagajo ali če za isto ponudbo ze izvaja operacija dodajanja ali odstranjevanja
+
+    const wasSaved = savedIds.has(offerId);
+    favoritePendingRef.current.add(offerId);
+    setFavoritePendingIds(new Set(favoritePendingRef.current));
+    setFavoriteMessage('');
+
+    try {
+      const result = await savedOffersRepository.toggle(offerId, wasSaved);
+
+      if (result === 'sign-in-required') {
+        setFavoriteMessage('Za shranjevanje ponudbe se prijavi.');
+      } else {
+        setSavedIds(previous => {
+          const updated = new Set(previous);
+          if (result === 'saved') updated.add(offerId);
+          else updated.delete(offerId);
+          return updated;
+        });
+        setFavoriteMessage(result === 'saved'
+          ? 'Ponudba je shranjena.'
+          : 'Ponudba je odstranjena iz priljubljenih.');
+      }
+    } catch {
+      setFavoriteMessage('Priljubljenih ni bilo mogoče posodobiti.');
+    } finally {
+      favoritePendingRef.current.delete(offerId);
+      setFavoritePendingIds(new Set(favoritePendingRef.current));
+    }
+  }
 
   const reservableOffers = offers.filter(
     offer => offer.type === 'RESERVABLE'
@@ -274,6 +337,9 @@ export default function OfferListScreen({
                           offer={offer}
                           businessName={offer.businessName}
                           layout="carousel"
+                          isFavorite={savedIds.has(offer.id)}
+                          onToggleFavorite={() => handleToggleFavorite(offer.id)}
+                          favoriteDisabled={favoritesLoading || favoritePendingIds.has(offer.id)}
                           onPress={() => setSelectedReservable(offer)}
                         />
                       ))}
@@ -294,6 +360,9 @@ export default function OfferListScreen({
                           offer={offer}
                           businessName={offer.businessName}
                           layout="list"
+                          isFavorite={savedIds.has(offer.id)}
+                          onToggleFavorite={() => handleToggleFavorite(offer.id)}
+                          favoriteDisabled={favoritesLoading || favoritePendingIds.has(offer.id)}
                           onPress={() => setSelectedPromotion(offer)}
                         />
                       ))}
@@ -324,6 +393,9 @@ export default function OfferListScreen({
                       businessName={offer.businessName}
                       layout="grid"
                       width={cardWidth}
+                      isFavorite={savedIds.has(offer.id)}
+                      onToggleFavorite={() => handleToggleFavorite(offer.id)}
+                      favoriteDisabled={favoritesLoading || favoritePendingIds.has(offer.id)}
                       onPress={() => {
                         if (offer.type === 'RESERVABLE') {
                           setSelectedReservable(offer);
@@ -339,6 +411,20 @@ export default function OfferListScreen({
           </View>
         )}
       </ScrollView>
+
+      {favoriteMessage !== '' && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Zapri obvestilo"
+          onPress={() => setFavoriteMessage('')}
+          style={styles.favoriteNotice}
+        >
+          <Text style={styles.favoriteNoticeText} accessibilityLiveRegion="polite">
+            {favoriteMessage}
+          </Text>
+          <Text style={styles.favoriteClose}>×</Text>
+        </Pressable>
+      )}
     </SafeAreaView>
   );
 }
@@ -381,6 +467,31 @@ const styles = StyleSheet.create({
   count: {
     ...typography.caption,
     color: colors.textSecondary,
+  },
+
+  favoriteNotice: {
+    position: 'absolute',
+    left: spacing.lg,
+    right: spacing.lg,
+    bottom: spacing.md,
+    zIndex: 5,
+    padding: spacing.md,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  favoriteNoticeText: {
+    ...typography.bodySmall,
+    color: colors.primary,
+    flex: 1,
+  },
+  favoriteClose: {
+    color: colors.textSecondary,
+    fontSize: 22,
   },
 
   sectionTitle: {

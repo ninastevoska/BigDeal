@@ -15,6 +15,9 @@ type Props = {
   offer: BuyerOffer;
   businessName: string;
   onPress: () => void;
+  isFavorite?: boolean;
+  onToggleFavorite?: () => void;
+  favoriteDisabled?: boolean;
   layout?: OfferCardLayout;
   width?: number;
 };
@@ -65,6 +68,9 @@ export function OfferCard({
   offer,
   businessName,
   onPress,
+  isFavorite = false,
+  onToggleFavorite,
+  favoriteDisabled = false,
   layout = 'grid',
   width,
 }: Props) {
@@ -78,117 +84,155 @@ export function OfferCard({
       : 'Rezerviraj';
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={offer.title}
-      accessibilityHint={actionLabel}
-      onPress={onPress}
-      style={({ pressed }) => [
+    <View
+      style={[
         styles.card,
         layout === 'carousel' && styles.carouselCard,
         layout === 'list' && styles.listCard,
         layout === 'grid' && width !== undefined && { width },
-        pressed && styles.pressed,
       ]}
     >
-      <View
-        style={[
-          styles.imageBox,
-          layout === 'carousel' && styles.carouselImage,
-          layout === 'list' && styles.listImage,
-          {
-            backgroundColor: isPromotion
-              ? colors.offerPromotionSoft
-              : colors.offerReservableSoft,
-          },
+      {/* Ločeni klikljivi površini: srček ne sproži odpiranja ponudbe. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={offer.title}
+        accessibilityHint={actionLabel}
+        onPress={onPress}
+        style={({ pressed }) => [
+          styles.cardMain,
+          layout === 'list' && styles.listMain,
+          pressed && styles.pressed,
         ]}
       >
-        <OfferImage
-          key={offer.imageUrl}
-          imageUrl={offer.imageUrl}
-          isPromotion={isPromotion}
-        />
-      </View>
-
-      <View style={styles.content}>
-        <Text style={styles.title}>
-          {offer.title}
-        </Text>
-
-        <Text
-          style={styles.business}
-          numberOfLines={1}
-        >
-          {businessName}
-        </Text>
-
-        {isPromotion ? (
-          <View style={styles.promotionSection}>
-            {offer.discountPercentage !== null ? (
-              <Text style={styles.promotionDiscount}>
-                -{offer.discountPercentage} %
-              </Text>
-            ) : (
-              <Text style={styles.promotionDiscount}>
-                Akcija
-              </Text>
-            )}
-          </View>
-        ) : (
-          <View style={styles.priceSection}>
-            <View style={styles.priceRow}>
-              <Text style={styles.price}>
-                {offer.discountedPrice !== null
-                  ? formatPrice(offer.discountedPrice)
-                  : 'Cena ni določena'}
-              </Text>
-
-              {offer.originalPrice !== null && (
-                <Text style={styles.oldPrice}>
-                  {formatPrice(offer.originalPrice)}
-                </Text>
-              )}
-            </View>
-
-            <View style={styles.stockRow}>
-              <View
-                style={[
-                  styles.stockDot,
-                  isSoldOut && styles.soldOutDot,
-                  offer.quantity === null &&
-                  styles.unknownStockDot,
-                ]}
-              />
-
-              <Text style={styles.quantity}>
-                {isSoldOut
-                  ? 'Razprodano'
-                  : offer.quantity === null
-                    ? 'Preveri zalogo'
-                    : `Na zalogi: ${offer.quantity}`}
-              </Text>
-            </View>
-          </View>
-        )}
-
-        {/* Kartica je ena klikljiva površina brez gnezdenih gumbov. */}
         <View
           style={[
-            styles.cardAction,
+            styles.imageBox,
+            layout === 'carousel' && styles.carouselImage,
+            layout === 'list' && styles.listImage,
             {
-              backgroundColor:
-                offer.type === 'PROMOTION'
-                  ? colors.offerPromotionAction
-                  : colors.offerReservableAction,
+              backgroundColor: isPromotion
+                ? colors.offerPromotionSoft
+                : colors.offerReservableSoft,
             },
           ]}
         >
-          <Text style={styles.cardActionText}>
-            {actionLabel}
-          </Text>
+          <OfferImage
+            key={offer.imageUrl}
+            imageUrl={offer.imageUrl}
+            isPromotion={isPromotion}
+          />
         </View>
-      </View>
-    </Pressable>
+
+        <View
+          style={[
+            styles.content,
+            layout === 'list' && onToggleFavorite && styles.listContentWithHeart,
+          ]}
+        >
+          <Text style={styles.title}>
+            {offer.title}
+          </Text>
+
+          <Text
+            style={styles.business}
+            numberOfLines={1}
+          >
+            {businessName}
+          </Text>
+
+          {isPromotion ? (
+            <View style={styles.promotionSection}>
+              {offer.discountPercentage !== null ? (
+                <Text style={styles.promotionDiscount}>
+                  -{offer.discountPercentage} %
+                </Text>
+              ) : (
+                <Text style={styles.promotionDiscount}>
+                  Akcija
+                </Text>
+              )}
+            </View>
+          ) : (
+            <View style={styles.priceSection}>
+              <View style={styles.priceRow}>
+                <Text style={styles.price}>
+                  {offer.discountedPrice !== null
+                    ? formatPrice(offer.discountedPrice)
+                    : 'Cena ni določena'}
+                </Text>
+
+                {offer.originalPrice !== null && (
+                  <Text style={styles.oldPrice}>
+                    {formatPrice(offer.originalPrice)}
+                  </Text>
+                )}
+              </View>
+
+              <View style={styles.stockRow}>
+                <View
+                  style={[
+                    styles.stockDot,
+                    isSoldOut && styles.soldOutDot,
+                    offer.quantity === null &&
+                    styles.unknownStockDot,
+                  ]}
+                />
+
+                <Text style={styles.quantity}>
+                  {isSoldOut
+                    ? 'Razprodano'
+                    : offer.quantity === null
+                      ? 'Preveri zalogo'
+                      : `Na zalogi: ${offer.quantity}`}
+                </Text>
+              </View>
+            </View>
+          )}
+
+          {/* Gumb je del glavne klikljive površine kartice. */}
+          <View
+            style={[
+              styles.cardAction,
+              {
+                backgroundColor:
+                  offer.type === 'PROMOTION'
+                    ? colors.offerPromotionAction
+                    : colors.offerReservableAction,
+              },
+            ]}
+          >
+            <Text style={styles.cardActionText}>
+              {actionLabel}
+            </Text>
+          </View>
+        </View>
+      </Pressable>
+
+      {onToggleFavorite && (
+        <Pressable
+          testID={`offer-favorite-${offer.id}`}
+          accessibilityRole="button"
+          accessibilityLabel={isFavorite
+            ? `Odstrani ${offer.title} iz priljubljenih`
+            : `Shrani ${offer.title} med priljubljene`}
+          accessibilityState={{ selected: isFavorite, disabled: favoriteDisabled }}
+          disabled={favoriteDisabled}
+          onPress={onToggleFavorite}
+          style={({ pressed }) => [
+            styles.favoriteButton,
+            pressed && styles.pressed,
+            favoriteDisabled && styles.favoriteDisabled,
+          ]}
+        >
+          <AppIcon
+            name="heart"
+            size={21}
+            color={colors.primary}
+            fill={isFavorite ? colors.primary : 'none'}
+          />
+        </Pressable>
+      )}
+    </View>
   );
 }
 
@@ -208,8 +252,36 @@ const styles = StyleSheet.create({
 
   listCard: {
     width: '100%',
+  },
+
+  cardMain: {
+    flex: 1,
+  },
+
+  listMain: {
     flexDirection: 'row',
     alignItems: 'stretch',
+  },
+
+  listContentWithHeart: {
+    paddingRight: 48,
+  },
+
+  favoriteButton: {
+    position: 'absolute',
+    top: spacing.sm,
+    right: spacing.sm,
+    width: 40,
+    height: 40,
+    borderRadius: radius.full,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 2,
+  },
+
+  favoriteDisabled: {
+    opacity: 0.6,
   },
 
   pressed: {
