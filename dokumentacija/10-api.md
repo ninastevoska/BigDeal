@@ -198,28 +198,44 @@ Pred produkcijsko uporabo je treba urediti omejevanje števila zahtev in preveri
 
 ## 3. Kupec (zahteva prijavo)
 
-Registracija, prijava, odjava in ponastavitev gesla potekajo prek `supabase.auth` (`signUp`, `signInWithPassword`, `signOut`, `resetPasswordForEmail`). Ime in priimek pošljemo pri registraciji v `options.data`:
+Registracija, prijava in upravljanje računa potekajo prek `supabase.auth`. V aplikaciji so klici zbrani v `mobile/src/data/repositories/authRepository.ts`, zasloni pa v zavihku **Profil** (`features/auth`, `features/profile`).
 
-```typescript
-await supabase.auth.signUp({
-  email,
-  password,
-  options: { data: { first_name: 'Ana', last_name: 'Novak' } },
-});
-```
+Potrditev računa, ponastavitev gesla in sprememba e-pošte delujejo s **6-mestno kodo iz e-pošte** (`verifyOtp`). Zato ne potrebujemo povezav nazaj v aplikacijo in postopek deluje enako na telefonu in na spletu. Slovenske predloge sporočil so v `supabase/templates/`. Lokalno sporočila vidimo v Mailpitu na `http://127.0.0.1:54324`.
 
-Profil se ustvari samodejno.
+| Dejanje | Klic | Opomba |
+|---|---|---|
+| Registracija | `signUp({ email, password, options: { data: { first_name, last_name } } })` | Profil se ustvari samodejno. Obstoječ naslov vrne uporabnika brez `identities` → »račun že obstaja«. |
+| Potrditev računa | `verifyOtp({ email, token, type: 'email' })` | Nova koda: `resend({ type: 'signup', email })` |
+| Prijava | `signInWithPassword({ email, password })` | Nepotrjen račun vrne `email_not_confirmed`. |
+| Prijava z Googlom | `signInWithOAuth({ provider: 'google' })` | Na telefonu z `expo-web-browser` in `exchangeCodeForSession` (PKCE). Gumb se pokaže samo, če je Google vklopljen (`GET /auth/v1/settings`). |
+| Pozabljeno geslo | `resetPasswordForEmail(email)` → `verifyOtp({ type: 'recovery' })` → `updateUser({ password })` | Koda uporabnika prijavi, nato nastavi novo geslo. |
+| Sprememba gesla | `signInWithPassword` s trenutnim geslom → `updateUser({ password })` | Samo za račune z geslom (ne za prijavo samo z Googlom). |
+| Sprememba e-pošte | (trenutno geslo) → `updateUser({ email })` → `verifyOtp({ email: nov, type: 'email_change' })` | Koda gre samo na nov naslov (`double_confirm_changes = false`). Dokler ni potrjena, je naslov v `user.new_email`. |
+| Odjava | `signOut()` | |
+
+Pravila gesla (tudi v `supabase/config.jsonc`): vsaj 8 znakov, vsaj ena črka in ena številka.
+
+Ob prijavi z Googlom baza ime in priimek vzame iz `given_name` in `family_name` (ali razdeli `full_name`).
 
 ### 3.1 Profil
 
 ```typescript
 const { data: { user } } = await supabase.auth.getUser();
-const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single();
+const { data: profile } = await supabase
+  .from('profiles')
+  .select('id, first_name, last_name, birth_date, avatar_path')
+  .eq('id', user.id)
+  .maybeSingle();
 
 await supabase.from('profiles')
-  .update({ first_name, last_name, phone, personalization_enabled })
+  .update({ first_name, last_name, birth_date: '1998-03-04' }) // ali null
   .eq('id', user.id);
 ```
+
+- Uporabnik bere in ureja samo svoj profil (RLS). Urejati sme `first_name`, `last_name`, `birth_date`, `phone`, `avatar_path` in `personalization_enabled`.
+- Baza odstrani odvečne presledke v imenu in priimku (največ 100 znakov).
+- `birth_date` je neobvezen. Datum v prihodnosti vrne `INVALID_BIRTH_DATE`, datum pred 1900 pa kršitev omejitve (`23514`).
+- Profilna fotografija: `profileImageService.saveAvatar(image)` naloži sliko v `profile-avatars/{user_id}/...` in posodobi `avatar_path`. `saveAvatar(null)` jo odstrani.
 
 ### 3.2 Rezervacija – `create_reservation`
 
@@ -491,6 +507,7 @@ Administratorja dodamo ročno v tabelo `platform_admins`.
 | Koda | Predlagano sporočilo |
 |---|---|
 | `NOT_AUTHENTICATED` | Za to dejanje se prijavite. |
+| `INVALID_BIRTH_DATE` | Datum rojstva ne more biti v prihodnosti. |
 | `FORBIDDEN` | Za to dejanje nimate pooblastila. |
 | `VALIDATION_ERROR` | Preverite vnesene podatke. |
 | `INVALID_COORDINATES` | Lokacija ni veljavna. |
@@ -536,6 +553,7 @@ Administratorja dodamo ročno v tabelo `platform_admins`.
 | `20261213120100_create_business_and_team_functions.sql` | Podjetja, poslovalnice, odpiralni časi, ekipa, administracija |
 | `20261213120200_create_offer_reservation_and_pickup_functions.sql` | Ponudbe, zaloga, termini, rezervacije, prevzemi, statistika, shranjene ponudbe, Storage |
 | `20261227201016_get_offer_route_destination.sql` | Pridobivanje koordinat poslovalnice javno dostopne ponudbe |
+| `20261229120000_add_profile_birth_date_and_auth_metadata.sql` | Datum rojstva, preverjanje profila, ime in priimek ob prijavi z Googlom |
 
 ## 10. Povezana dokumentacija
 
