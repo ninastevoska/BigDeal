@@ -301,6 +301,8 @@ const { data: favorites } = await supabase
   .select('business_id, created_at, businesses(id, name, logo_path)');
 ```
 
+V aplikaciji: `savedOffersRepository.getSavedOffers()` vrne seznam s podpisanimi povezavami do slik. V zavihku **Profil** so v razdelku »Shranjene ponudbe« najprej aktualne ponudbe (odpremo jih s klikom, odstranimo s srčkom), nato potekle pod »Ni več na voljo«, dokler jih uporabnik ne odstrani.
+
 ### 3.7 Interesi
 
 ```typescript
