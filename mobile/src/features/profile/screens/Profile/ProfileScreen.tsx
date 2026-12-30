@@ -11,6 +11,7 @@ import { PasswordChangeForm } from '@/features/profile/components/PasswordChange
 import { PersonalDetailsForm } from '@/features/profile/components/PersonalDetailsForm';
 import { ProfileAvatarPicker } from '@/features/profile/components/ProfileAvatarPicker';
 import { ProfileSection } from '@/features/profile/components/ProfileSection';
+import { SavedOffersSection } from '@/features/profile/components/SavedOffersSection';
 import { profileImageService } from '@/services/profileImageService';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { FormMessage } from '@/shared/components/FormMessage';
@@ -22,6 +23,7 @@ import { typography } from '@/theme/typography';
 
 type Props = {
   user: User;
+  onOpenOffer?: (offer: { id: string; type: 'PROMOTION' | 'RESERVABLE' }) => void;
 };
 
 function getInitials(profile: UserProfile | null, email: string): string {
@@ -31,8 +33,8 @@ function getInitials(profile: UserProfile | null, email: string): string {
 }
 
 // Upravljanje uporabniškega profila: fotografija, ime in priimek,
-// datum rojstva, e-poštni naslov, geslo in odjava.
-export default function ProfileScreen({ user }: Props) {
+// datum rojstva, shranjene ponudbe, e-poštni naslov, geslo in odjava.
+export default function ProfileScreen({ user, onOpenOffer = () => {} }: Props) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -124,6 +126,8 @@ export default function ProfileScreen({ user }: Props) {
         <Text style={styles.email}>{email}</Text>
         {isGoogleUser(user) ? <Text style={styles.badge}>Prijava z Google računom</Text> : null}
       </View>
+
+      <SavedOffersSection onOpenOffer={onOpenOffer} />
 
       <PersonalDetailsForm profile={profile} onSaved={setProfile} />
 

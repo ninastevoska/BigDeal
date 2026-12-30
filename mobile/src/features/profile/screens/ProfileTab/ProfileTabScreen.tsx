@@ -1,17 +1,38 @@
 import { useState } from 'react';
 
+import type { OfferDetails } from '@/data/repositories/publicCatalogRepository';
+import type { BuyerReservation } from '@/data/repositories/buyerReservationRepository';
 import AuthScreen from '@/features/auth/screens/Auth/AuthScreen';
+import PromotionDetailsScreen from '@/features/offers/screens/PromotionDetails/PromotionDetailsScreen';
+import ReservableDetailsScreen from '@/features/offers/screens/ReservableDetails/ReservableDetailsScreen';
 import ProfileScreen from '@/features/profile/screens/Profile/ProfileScreen';
+import ReservationScreen from '@/features/reservations/screens/Reservation/ReservationScreen';
+import ReservationConfirmationScreen from '@/features/reservations/screens/ReservationConfirmation/ReservationConfirmationScreen';
 import { LoadingState } from '@/shared/components/LoadingState';
 import { useAuthSession } from '@/shared/hooks/useAuthSession';
 
+type OpenOffer = { id: string; type: 'PROMOTION' | 'RESERVABLE' };
+
 // Zavihek Profil: gost vidi prijavo in registracijo, prijavljen
-// uporabnik pa svoj profil.
+// uporabnik pa svoj profil. Shranjeno ponudbo odpremo kar tu, enako
+// kot na zemljevidu, vključno z rezervacijo.
 export default function ProfileTabScreen() {
   const { user, loading } = useAuthSession();
   // Med ponastavitvijo gesla je uporabnik že prijavljen, a mora še
   // nastaviti novo geslo, zato obrazec pustimo odprt.
   const [resetInProgress, setResetInProgress] = useState(false);
+  const [selectedOffer, setSelectedOffer] = useState<OpenOffer | null>(null);
+  const [reservationOfferId, setReservationOfferId] = useState<string | null>(null);
+  const [confirmed, setConfirmed] = useState<{
+    reservation: BuyerReservation;
+    offer: OfferDetails;
+  } | null>(null);
+
+  function backToProfile() {
+    setConfirmed(null);
+    setReservationOfferId(null);
+    setSelectedOffer(null);
+  }
 
   if (loading) return <LoadingState message="Preverjanje prijave ..." fullScreen />;
 
@@ -19,6 +40,40 @@ export default function ProfileTabScreen() {
     return <AuthScreen onResetFlowChange={setResetInProgress} />;
   }
 
+  if (confirmed) {
+    return (
+      <ReservationConfirmationScreen
+        reservation={confirmed.reservation}
+        offer={confirmed.offer}
+        onBackToOffers={backToProfile}
+      />
+    );
+  }
+
+  if (reservationOfferId !== null) {
+    return (
+      <ReservationScreen
+        offerId={reservationOfferId}
+        onBack={() => setReservationOfferId(null)}
+        onSuccess={(reservation, offer) => setConfirmed({ reservation, offer })}
+      />
+    );
+  }
+
+  if (selectedOffer?.type === 'RESERVABLE') {
+    return (
+      <ReservableDetailsScreen
+        offerId={selectedOffer.id}
+        onBack={backToProfile}
+        onReserve={setReservationOfferId}
+      />
+    );
+  }
+
+  if (selectedOffer?.type === 'PROMOTION') {
+    return <PromotionDetailsScreen offerId={selectedOffer.id} onBack={backToProfile} />;
+  }
+
   // Ključ poskrbi, da se ob menjavi uporabnika profil naloži na novo.
-  return <ProfileScreen key={user.id} user={user} />;
+  return <ProfileScreen key={user.id} user={user} onOpenOffer={setSelectedOffer} />;
 }

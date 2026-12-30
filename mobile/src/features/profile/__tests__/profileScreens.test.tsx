@@ -51,6 +51,11 @@ jest.mock('expo-image-picker', () => ({
 
 jest.mock('@/shared/hooks/useAuthSession', () => ({ useAuthSession: jest.fn() }));
 
+// Shranjene ponudbe imajo svoje teste v savedOffers.test.tsx.
+jest.mock('@/features/profile/components/SavedOffersSection', () => ({
+  SavedOffersSection: () => null,
+}));
+
 type AsyncMock = jest.Mock<(...args: unknown[]) => Promise<unknown>>;
 const auth = authRepository as unknown as Record<string, AsyncMock>;
 const profiles = profileRepository as unknown as Record<string, AsyncMock>;
