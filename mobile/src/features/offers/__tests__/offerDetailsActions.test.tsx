@@ -370,7 +370,7 @@ describe.each(cases)('$name – dejanja prijavljenega uporabnika', (testCase) =>
     );
 
     expect(share).toHaveBeenCalledWith({
-      message: 'Paket svežega peciva – Pekarna Zlato Zrno',
+      message: 'Paket svežega peciva – Pekarna Zlato Zrno | BigDeal',
     });
   });
 
@@ -392,27 +392,51 @@ describe.each(cases)('$name – dejanja prijavljenega uporabnika', (testCase) =>
     ).toBeOnTheScreen();
   });
 
-  it('na spletu deljenja ne odpre, ampak pokaže namig', async () => {
-    const user = userEvent.setup();
+  it('na spletu kopira podatke o ponudbi', async () => {
+  const user = userEvent.setup();
 
-    const share = jest.spyOn(Share, 'share');
+  // Simuliramo spletni brskalnik.
+  jest.replaceProperty(Platform, 'OS', 'web');
 
-    jest.replaceProperty(Platform, 'OS', 'web');
+  const writeText = jest.fn(async (_text: string) => {});
+  const originalNavigator =
+    Object.getOwnPropertyDescriptor(globalThis, 'navigator');
 
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: {
+      clipboard: { writeText },
+    },
+  });
+
+  try {
     await renderLoaded();
 
     await user.press(
       screen.getByLabelText('Deli ponudbo')
     );
 
+    expect(writeText).toHaveBeenCalledWith(
+      'Paket svežega peciva – Pekarna Zlato Zrno | BigDeal'
+    );
+
     expect(
-      await screen.findByText(
-        'Deljenje preveri v mobilni različici aplikacije.'
-      )
+      await screen.findByText('Podatki o ponudbi so kopirani.')
     ).toBeOnTheScreen();
 
-    expect(share).not.toHaveBeenCalled();
-  });
+  } finally {
+    // Po testu obnovimo navigator.
+    if (originalNavigator) {
+      Object.defineProperty(
+        globalThis,
+        'navigator',
+        originalNavigator
+      );
+    } else {
+      Reflect.deleteProperty(globalThis, 'navigator');
+    }
+  }
+});
 
   it('prikaže sliko ponudbe, ob napaki slike pa nadomestno ikono', async () => {
     mockRepository.getById.mockResolvedValue({
