@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { shareBigDealOffer } from '@/features/offers/utils/shareOffer';
 import { supabase } from '@/data/supabase/client';
 import {
   publicCatalogRepository,
@@ -172,14 +173,11 @@ export default function ReservableDetailsScreen({ offerId, onBack, onReserve }: 
   async function shareOffer() {
     if (!offer) return;
 
-    if (Platform.OS === 'web') {
-      setMessage('Deljenje preveri v mobilni različici aplikacije.');
-      return;
-    }
+    const result = await shareBigDealOffer(offer.title, offer.businessName);
 
-    try {
-      await Share.share({ message: `${offer.title} – ${offer.businessName}` });
-    } catch {
+    if (result === 'copied') {
+      setMessage('Podatki o ponudbi so kopirani.');
+    } else if (result === 'unavailable') {
       setMessage('Deljenje trenutno ni na voljo.');
     }
   }
