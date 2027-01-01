@@ -112,8 +112,12 @@ Poslovni začetni zaslon prikazuje:
 - Število današnjih prevzemov, kadar je na voljo.
 - Možnost vrnitve v kupčev način in odjave.
 
-Namenski zasloni za izvajanje posameznih poslovnih
-dejanj se bodo implementirali v nadaljnjih fazah.
+Implementiran je namenski zaslon za preverjanje in
+potrditev prevzema rezervacije, ki je dostopen uporabnikom
+z ustreznimi pooblastili v izbranem podjetju.
+
+Preostali namenski poslovni zasloni se bodo implementirali
+v nadaljnjih fazah.
 
 #### Vizualna identiteta
 
@@ -269,9 +273,32 @@ Pred objavo aplikacija preveri obvezne podatke in prikaže morebitne napake.
 
 ### 5.2 Potrditev prevzema
 
-**Prevzemi → Skeniranje QR-kode → Preverjanje rezervacije → Potrditev izročitve → Prevzeto**
+**Poslovni začetni zaslon → Skeniraj QR-kodo → Preverjanje rezervacije → Potrditev prevzema**
 
-Sistem preveri obstoj rezervacije, njen status, veljavnost termina in pripadnost aktivnemu podjetju. Ponudnik prevzem potrdi po izročitvi izdelka in plačilu pri ponudniku. Že prevzete, potekle ali tuje rezervacije ni mogoče ponovno potrditi.
+Uporabnik z ustreznimi pooblastili lahko preveri rezervacijo
+na dva načina:
+
+- S skeniranjem QR-kode kupca s kamero.
+- Z ročnim vnosom prevzemne kode.
+
+Sistem preveri obstoj rezervacije, njen status, veljavnost
+kode in pripadnost izbranemu podjetju.
+
+Ob uspešnem preverjanju se prikažejo podatki o ponudbi,
+kupcu, količini, terminu prevzema in znesku za plačilo.
+
+Skeniranje kode ne pomeni samodejne potrditve prevzema.
+Ponudnik prevzem potrdi šele po plačilu in izročitvi izdelkov
+kupcu.
+
+Že prevzetih, preklicanih in poteklih rezervacij ni mogoče
+ponovno potrditi.
+
+Po uspešni potrditvi se status rezervacije spremeni v
+COMPLETED, kupec pa rezervacijo vidi med preteklimi
+rezervacijami z oznako »Prevzeta«.
+
+Ponudnik lahko nato nadaljuje z naslednjim prevzemom.
 
 ## 6. Pravila uporabniškega vmesnika
 
