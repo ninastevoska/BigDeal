@@ -9,42 +9,99 @@ import { ThemedView } from '../themed-view';
 
 // Navigacija Expo Routerja in brskalnik sta nadomeščena s preprostimi
 // komponentami, da preverimo samo nastavitve zavihkov in povezav.
-const mockOpenBrowserAsync = jest.fn<(url: string, options?: unknown) => Promise<unknown>>();
+const mockOpenBrowserAsync = jest.fn<
+  (url: string, options?: unknown) => Promise<unknown>
+>();
+
 const mockRouter = { push: jest.fn() };
+
 let mockColorScheme: 'light' | 'dark' = 'light';
+let mockUnreadCount = 0;
+
+const mockRefresh = jest.fn();
+
+
+// V navigacijskih testih ne vzpostavljamo dejanske
+// povezave s Supabase in Realtime.
+jest.mock('@/features/notifications/NotificationProvider', () => ({
+  NotificationProvider: ({ children }: { children: ReactNode }) => (
+    <>{children}</>
+  ),
+
+  useNotifications: () => ({
+    unreadCount: mockUnreadCount,
+    revision: 0,
+    refresh: mockRefresh,
+  }),
+}));
+
 
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
   __esModule: true,
   default: () => mockColorScheme,
 }));
 
+
 jest.mock('expo-web-browser', () => ({
-  openBrowserAsync: (url: string, options?: unknown) => mockOpenBrowserAsync(url, options),
-  WebBrowserPresentationStyle: { AUTOMATIC: 'automatic' },
+  openBrowserAsync: (url: string, options?: unknown) =>
+    mockOpenBrowserAsync(url, options),
+
+  WebBrowserPresentationStyle: {
+    AUTOMATIC: 'automatic',
+  },
 }));
+
 
 jest.mock('expo-router', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { Pressable: MockPressable, Text: MockText, View: MockView } = require('react-native');
+
   return {
     DarkTheme: { dark: true },
     DefaultTheme: { dark: false },
-    ThemeProvider: ({ children }: { children: ReactNode }) => <MockView>{children}</MockView>,
+
+    ThemeProvider: ({ children }: { children: ReactNode }) => (
+      <MockView>{children}</MockView>
+    ),
+
     useRouter: () => mockRouter,
-    // Stack izriše imena svojih zaslonov, da preverimo, katere poti obstajajo.
+
+    // Stack izriše imena svojih zaslonov, da preverimo,
+    // katere poti obstajajo.
     Stack: Object.assign(
-      ({ children }: { children: ReactNode }) => <MockView testID="stack">{children}</MockView>,
+      ({ children }: { children: ReactNode }) => (
+        <MockView testID="stack">{children}</MockView>
+      ),
       {
-        Screen: ({ name, options }: { name: string; options?: { title?: string } }) => (
-          <MockText>{`zaslon:${name}${options?.title ? `:${options.title}` : ''}`}</MockText>
+        Screen: ({
+          name,
+          options,
+        }: {
+          name: string;
+          options?: { title?: string };
+        }) => (
+          <MockText>
+            {`zaslon:${name}${options?.title ? `:${options.title}` : ''}`}
+          </MockText>
         ),
       }
     ),
-    Link: ({ href, onPress, children }: { href: string; onPress: (event: unknown) => void; children: ReactNode }) => (
+
+    Link: ({
+      href,
+      onPress,
+      children,
+    }: {
+      href: string;
+      onPress: (event: unknown) => void;
+      children: ReactNode;
+    }) => (
       <MockPressable
         accessibilityRole="link"
         accessibilityLabel={href}
-        onPress={() => onPress({ preventDefault: () => { } })}
+        onPress={() =>
+          onPress({ preventDefault: () => {} })
+        }
       >
         <MockText>{children}</MockText>
       </MockPressable>
@@ -52,106 +109,205 @@ jest.mock('expo-router', () => {
   };
 });
 
+
 jest.mock('expo-router/native-tabs', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { Text: MockText, View: MockView } = require('react-native');
-  const NativeTabs = ({ children }: { children: ReactNode }) => <MockView>{children}</MockView>;
-  const Trigger = ({ name, children }: { name: string; children: ReactNode }) => (
-    <MockView testID={`tab-${name}`}>{children}</MockView>
+
+  const NativeTabs = ({ children }: { children: ReactNode }) => (
+    <MockView>{children}</MockView>
   );
-  Trigger.Label = function TriggerLabel({ children }: { children: ReactNode }) {
+
+  const Trigger = ({
+    name,
+    children,
+  }: {
+    name: string;
+    children: ReactNode;
+  }) => (
+    <MockView testID={`tab-${name}`}>
+      {children}
+    </MockView>
+  );
+
+  Trigger.Label = function TriggerLabel({
+    children,
+  }: {
+    children: ReactNode;
+  }) {
     return <MockText>{children}</MockText>;
   };
+
   Trigger.Icon = function TriggerIcon() {
     return null;
   };
+
+  Trigger.Badge = function TriggerBadge({
+    children,
+  }: {
+    children: ReactNode;
+  }) {
+    return (
+      <MockText testID="notification-badge">
+        {children}
+      </MockText>
+    );
+  };
+
   NativeTabs.Trigger = Trigger;
+
   return { NativeTabs };
 });
+
 
 jest.mock('expo-router/ui', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const React = require('react');
+
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { View: MockView } = require('react-native');
-  const Passthrough = ({ children }: { children: ReactNode }) => <MockView>{children}</MockView>;
+
+  const Passthrough = ({ children }: { children: ReactNode }) => (
+    <MockView>{children}</MockView>
+  );
+
   return {
     Tabs: Passthrough,
     TabList: Passthrough,
     TabSlot: () => null,
-    TabTrigger: ({ name, href, children }: { name: string; href: string; children: React.ReactElement }) => (
+
+    TabTrigger: ({
+      name,
+      href,
+      children,
+    }: {
+      name: string;
+      href: string;
+      children: React.ReactElement;
+    }) => (
       <MockView testID={`tab-${name}-${href}`}>
-        {React.cloneElement(children, { isFocused: name === 'home' })}
+        {React.cloneElement(children, {
+          isFocused: name === 'home',
+        })}
       </MockView>
     ),
   };
 });
 
-jest.mock('expo-symbols', () => ({ SymbolView: () => null }));
+
+jest.mock('expo-symbols', () => ({
+  SymbolView: () => null,
+}));
+
 jest.mock('expo-splash-screen', () => ({
   preventAutoHideAsync: jest.fn(),
   hideAsync: jest.fn(() => Promise.resolve()),
 }));
-jest.mock('@/components/animated-icon', () => ({ AnimatedSplashOverlay: () => null }));
+
+jest.mock('@/components/animated-icon', () => ({
+  AnimatedSplashOverlay: () => null,
+}));
+
 
 beforeEach(() => {
   jest.clearAllMocks();
+
   mockColorScheme = 'light';
+  mockUnreadCount = 0;
+
   mockOpenBrowserAsync.mockResolvedValue({});
 });
+
 
 describe('ThemedText in ThemedView', () => {
   it('uporabita barve svetle teme', async () => {
     await render(
       <ThemedView testID="view" type="backgroundElement">
-        <ThemedText themeColor="textSecondary">Besedilo</ThemedText>
+        <ThemedText themeColor="textSecondary">
+          Besedilo
+        </ThemedText>
       </ThemedView>
     );
 
-    expect(screen.getByText('Besedilo')).toHaveStyle({ color: '#60646C' });
-    expect(screen.getByTestId('view')).toHaveStyle({ backgroundColor: '#F0F0F3' });
+    expect(screen.getByText('Besedilo')).toHaveStyle({
+      color: '#60646C',
+    });
+
+    expect(screen.getByTestId('view')).toHaveStyle({
+      backgroundColor: '#F0F0F3',
+    });
   });
+
 
   it('uporabita barve temne teme', async () => {
     mockColorScheme = 'dark';
+
     await render(
       <ThemedView testID="view">
         <ThemedText>Besedilo</ThemedText>
       </ThemedView>
     );
 
-    expect(screen.getByText('Besedilo')).toHaveStyle({ color: '#ffffff' });
-    expect(screen.getByTestId('view')).toHaveStyle({ backgroundColor: '#000000' });
+    expect(screen.getByText('Besedilo')).toHaveStyle({
+      color: '#ffffff',
+    });
+
+    expect(screen.getByTestId('view')).toHaveStyle({
+      backgroundColor: '#000000',
+    });
   });
 
+
   it('podpre vse vrste besedila', async () => {
-    const types = ['default', 'title', 'small', 'smallBold', 'subtitle', 'link', 'linkPrimary', 'code'] as const;
+    const types = [
+      'default',
+      'title',
+      'small',
+      'smallBold',
+      'subtitle',
+      'link',
+      'linkPrimary',
+      'code',
+    ] as const;
+
     await render(
       <View>
-        {types.map((type) => (
-          <ThemedText key={type} type={type}>{type}</ThemedText>
+        {types.map(type => (
+          <ThemedText key={type} type={type}>
+            {type}
+          </ThemedText>
         ))}
       </View>
     );
 
-    expect(screen.getByText('title')).toHaveStyle({ fontSize: 48 });
-    expect(screen.getByText('linkPrimary')).toHaveStyle({ color: '#3c87f7' });
+    expect(screen.getByText('title')).toHaveStyle({
+      fontSize: 48,
+    });
+
+    expect(screen.getByText('linkPrimary')).toHaveStyle({
+      color: '#3c87f7',
+    });
   });
 });
+
 
 describe('useTheme in useColorScheme', () => {
   it('useTheme vrne paleto glede na sistemsko temo', async () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { useTheme } = require('@/hooks/use-theme');
+
     mockColorScheme = 'dark';
+
     const { result } = await renderHook(() => useTheme());
 
     expect(result.current.background).toBe('#000000');
   });
 
+
   it('spletna različica po hidraciji vrne sistemsko temo', async () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { useColorScheme } = require('@/hooks/use-color-scheme.web');
+
     mockColorScheme = 'dark';
 
     const { result } = await renderHook(() => useColorScheme());
@@ -160,46 +316,137 @@ describe('useTheme in useColorScheme', () => {
   });
 });
 
+
 describe('ExternalLink', () => {
   it('na telefonu odpre povezavo v brskalniku aplikacije', async () => {
     const user = userEvent.setup();
-    await render(<ExternalLink href="https://docs.expo.dev">Docs</ExternalLink>);
 
-    await user.press(screen.getByRole('link', { name: 'https://docs.expo.dev' }));
+    await render(
+      <ExternalLink href="https://docs.expo.dev">
+        Docs
+      </ExternalLink>
+    );
 
-    expect(mockOpenBrowserAsync).toHaveBeenCalledWith('https://docs.expo.dev', {
-      presentationStyle: 'automatic',
-    });
+    await user.press(
+      screen.getByRole('link', {
+        name: 'https://docs.expo.dev',
+      })
+    );
+
+    expect(mockOpenBrowserAsync).toHaveBeenCalledWith(
+      'https://docs.expo.dev',
+      {
+        presentationStyle: 'automatic',
+      }
+    );
   });
 });
+
 
 describe('Zavihki aplikacije', () => {
   it('na telefonu prikažejo zavihke Domov, Zemljevid, Rezervacije in Profil', async () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const AppTabs = require('../app-tabs').default;
+    const AppTabs = require('../app-tabs.native').default;
+
     await render(<AppTabs />);
 
-    expect(screen.getByTestId('tab-index')).toHaveTextContent('Domov');
-    expect(screen.getByTestId('tab-map')).toHaveTextContent('Zemljevid');
-    expect(screen.getByTestId('tab-reservations')).toHaveTextContent('Rezervacije');
-    expect(screen.getByTestId('tab-profile')).toHaveTextContent('Profil');
+    expect(screen.getByTestId('tab-index'))
+      .toHaveTextContent('Domov');
+
+    expect(screen.getByTestId('tab-map'))
+      .toHaveTextContent('Zemljevid');
+
+    expect(screen.getByTestId('tab-reservations'))
+      .toHaveTextContent('Rezervacije');
+
+    expect(screen.getByTestId('tab-profile'))
+      .toHaveTextContent('Profil');
   });
+
 
   it('na spletu zavihki vodijo na /, /map, /reservations in /profile', async () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const AppTabs = require('../app-tabs.web').default;
+
     await render(<AppTabs />);
 
-    expect(screen.getByTestId('tab-home-/')).toHaveTextContent(/Domov/);
-    expect(screen.getByTestId('tab-map-/map')).toHaveTextContent(/Zemljevid/);
-    expect(screen.getByTestId('tab-reservations-/reservations')).toHaveTextContent(/Rezervacije/);
-    expect(screen.getByTestId('tab-profile-/profile')).toHaveTextContent(/Profil/);
+    expect(screen.getByTestId('tab-home-/'))
+      .toHaveTextContent(/Domov/);
+
+    expect(screen.getByTestId('tab-map-/map'))
+      .toHaveTextContent(/Zemljevid/);
+
+    expect(screen.getByTestId('tab-reservations-/reservations'))
+      .toHaveTextContent(/Rezervacije/);
+
+    expect(screen.getByTestId('tab-profile-/profile'))
+      .toHaveTextContent(/Profil/);
   });
+
+
+  it('na telefonu prikaže celotno število neprebranih obvestil', async () => {
+    mockUnreadCount = 125;
+
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const AppTabs = require('../app-tabs.native').default;
+
+    await render(<AppTabs />);
+
+    expect(screen.getByTestId('notification-badge'))
+      .toHaveTextContent(/^125$/);
+
+    expect(screen.getByTestId('tab-profile'))
+      .toHaveTextContent(/125/);
+  });
+
+
+  it('na telefonu brez neprebranih obvestil ne prikaže števca', async () => {
+    mockUnreadCount = 0;
+
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const AppTabs = require('../app-tabs.native').default;
+
+    await render(<AppTabs />);
+
+    expect(
+      screen.queryByTestId('notification-badge')
+    ).toBeNull();
+  });
+
+
+  it('na spletu prikaže celotno število neprebranih obvestil', async () => {
+    mockUnreadCount = 125;
+
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const AppTabs = require('../app-tabs.web').default;
+
+    await render(<AppTabs />);
+
+    expect(screen.getByText('125')).toBeOnTheScreen();
+
+    expect(screen.getByTestId('tab-profile-/profile'))
+      .toHaveTextContent(/125/);
+  });
+
+
+  it('na spletu brez neprebranih obvestil ne prikaže števca', async () => {
+    mockUnreadCount = 0;
+
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const AppTabs = require('../app-tabs.web').default;
+
+    await render(<AppTabs />);
+
+    expect(screen.queryByText('0')).toBeNull();
+  });
+
 
   it('glavna postavitev ima kupčeve zavihke in ponudnikov zaslon ter zadrži začetni zaslon', async () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const SplashScreen = require('expo-splash-screen');
+
     let RootLayout: () => React.JSX.Element = () => <View />;
+
     jest.isolateModules(() => {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       RootLayout = require('@/app/_layout').default;
@@ -207,67 +454,104 @@ describe('Zavihki aplikacije', () => {
 
     await render(<RootLayout />);
 
-    expect(screen.getByText('zaslon:(tabs)')).toBeOnTheScreen();
-    expect(screen.getByText('zaslon:provider:Ponudnik')).toBeOnTheScreen();
-    expect(SplashScreen.preventAutoHideAsync).toHaveBeenCalled();
+    expect(
+      screen.getByText('zaslon:(tabs)')
+    ).toBeOnTheScreen();
+
+    expect(
+      screen.getByText('zaslon:provider:Ponudnik')
+    ).toBeOnTheScreen();
+
+    expect(
+      SplashScreen.preventAutoHideAsync
+    ).toHaveBeenCalled();
   });
+
 
   it('postavitev kupca prikaže glavo in zavihke', async () => {
     jest.doMock('@/components/app-tabs', () => ({
       __esModule: true,
       default: () => <Text>Zavihki</Text>,
     }));
+
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const BuyerTabsLayout = require('@/app/(tabs)/_layout').default;
 
     await render(<BuyerTabsLayout />);
 
-    expect(screen.getByText('BigDeal.')).toBeOnTheScreen();
-    expect(screen.getByText('Zavihki')).toBeOnTheScreen();
+    expect(screen.getByText('BigDeal.'))
+      .toBeOnTheScreen();
+
+    expect(screen.getByText('Zavihki'))
+      .toBeOnTheScreen();
   });
+
 
   it('gumb Ponudnik v glavi odpre ponudnikov del', async () => {
     const user = userEvent.setup();
+
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const BuyerHeader = require('@/shared/components/BuyerHeader').default;
+
     await render(<BuyerHeader />);
 
-    await user.press(screen.getByRole('button', { name: 'Odpri ponudnikov del' }));
+    await user.press(
+      screen.getByRole('button', {
+        name: 'Odpri ponudnikov del',
+      })
+    );
 
-    expect(mockRouter.push).toHaveBeenCalledWith('/provider');
+    expect(mockRouter.push)
+      .toHaveBeenCalledWith('/provider');
   });
 
+
   it('zavihek reservations odpre zaslon lastnih rezervacij', async () => {
-    jest.doMock('@/features/reservations/screens/ReservationsTab/ReservationsTabScreen', () => ({
-      __esModule: true,
-      default: () => <Text>Moje rezervacije</Text>,
-    }));
+    jest.doMock(
+      '@/features/reservations/screens/ReservationsTab/ReservationsTabScreen',
+      () => ({
+        __esModule: true,
+        default: () => <Text>Moje rezervacije</Text>,
+      })
+    );
 
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const ReservationsTab = require('@/app/(tabs)/reservations').default;
 
     await render(<ReservationsTab />);
 
-    expect(screen.getByText('Moje rezervacije')).toBeOnTheScreen();
+    expect(screen.getByText('Moje rezervacije'))
+      .toBeOnTheScreen();
   });
+
 
   it('zavihek profile odpre prijavo oziroma profil', async () => {
-    jest.doMock('@/features/profile/screens/ProfileTab/ProfileTabScreen', () => ({
-      __esModule: true,
-      default: () => <Text>Prijava ali profil</Text>,
-    }));
+    jest.doMock(
+      '@/features/profile/screens/ProfileTab/ProfileTabScreen',
+      () => ({
+        __esModule: true,
+        default: () => <Text>Prijava ali profil</Text>,
+      })
+    );
+
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const ProfileTab = require('@/app/(tabs)/profile').default;
+
     await render(<ProfileTab />);
 
-    expect(screen.getByText('Prijava ali profil')).toBeOnTheScreen();
+    expect(screen.getByText('Prijava ali profil'))
+      .toBeOnTheScreen();
   });
 
+
   it('zavihek map odpre zaslon zemljevida', async () => {
-    jest.doMock('@/features/map/screens/Map/MapScreen', () => ({
-      __esModule: true,
-      default: () => <Text>Interaktivni zemljevid</Text>,
-    }));
+    jest.doMock(
+      '@/features/map/screens/Map/MapScreen',
+      () => ({
+        __esModule: true,
+        default: () => <Text>Interaktivni zemljevid</Text>,
+      })
+    );
 
     let MapTab: () => React.JSX.Element = () => <View />;
 
@@ -283,12 +567,18 @@ describe('Zavihki aplikacije', () => {
     ).toBeOnTheScreen();
   });
 
+
   it('pot /provider odpre ponudnikov način', async () => {
-    jest.doMock('@/features/provider/screens/ProviderStart/ProviderStartScreen', () => ({
-      __esModule: true,
-      default: () => <Text>Ponudnikov način</Text>,
-    }));
+    jest.doMock(
+      '@/features/provider/screens/ProviderStart/ProviderStartScreen',
+      () => ({
+        __esModule: true,
+        default: () => <Text>Ponudnikov način</Text>,
+      })
+    );
+
     let ProviderTab: () => React.JSX.Element = () => <View />;
+
     jest.isolateModules(() => {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       ProviderTab = require('@/app/provider').default;
@@ -296,6 +586,8 @@ describe('Zavihki aplikacije', () => {
 
     await render(<ProviderTab />);
 
-    expect(screen.getByText('Ponudnikov način')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Ponudnikov način')
+    ).toBeOnTheScreen();
   });
 });

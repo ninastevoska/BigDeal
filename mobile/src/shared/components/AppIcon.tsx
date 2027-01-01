@@ -48,6 +48,7 @@ import {
     Tags,
     Users,
     Utensils,
+    Bell,
 } from 'lucide-react-native';
 
 import { colors } from '@/theme/colors';
@@ -102,6 +103,7 @@ const icons = {
     'tags': Tags,
     'users': Users,
     'utensils': Utensils,
+    'bell': Bell,
 } as const;
 
 export type AppIconName = keyof typeof icons;

@@ -726,6 +726,12 @@ isOneToOne: false
 "make_point":
 { Args: { "p_latitude": number,"p_longitude": number }; Returns: unknown
                            },
+"mark_all_notifications_read":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"mark_notification_read":
+{ Args: { "p_notification_id": string }; Returns: boolean
+                           },
 "notify_business_members":
 { Args: { "p_body": string,"p_business_id": string,"p_offer_id"?: string,"p_permission": string,"p_reservation_id"?: string,"p_title": string,"p_type": Database["public"]['Enums']["notification_type"] }; Returns: undefined
                            },

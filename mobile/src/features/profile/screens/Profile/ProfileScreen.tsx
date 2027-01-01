@@ -20,7 +20,8 @@ import { ProfileAvatarPicker } from "@/features/profile/components/ProfileAvatar
 import { ProfileSection } from "@/features/profile/components/ProfileSection";
 import { SavedOffersSection } from "@/features/profile/components/SavedOffersSection";
 import { ProfileInvitationsShortcut } from "@/features/profile/components/ProfileInvitationsShortcut";
-import { ProfilePrivacySettings } from '@/features/profile/components/ProfilePrivacySettings';
+import { ProfilePrivacySettings } from "@/features/profile/components/ProfilePrivacySettings";
+import { ProfileNotificationsShortcut } from "@/features/profile/components/ProfileNotificationsShortcut";
 import { profileImageService } from "@/services/profileImageService";
 import { EmptyState } from "@/shared/components/EmptyState";
 import { FormMessage } from "@/shared/components/FormMessage";
@@ -32,6 +33,7 @@ import { typography } from "@/theme/typography";
 
 type Props = {
   user: User;
+  onOpenNotifications?: () => void;
   onOpenInvitations?: () => void;
   onOpenOffer?: (
     offer: { id: string; type: "PROMOTION" | "RESERVABLE" },
@@ -52,6 +54,7 @@ export default function ProfileScreen({
   user,
   onOpenOffer = () => {},
   onOpenInvitations,
+  onOpenNotifications,
 }: Props) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -166,6 +169,11 @@ export default function ProfileScreen({
           : null}
       </View>
 
+      {onOpenNotifications && (
+        <ProfileNotificationsShortcut
+          onPress={onOpenNotifications}
+        />
+      )}
       {onOpenInvitations && (
         <ProfileInvitationsShortcut
           userId={user.id}
