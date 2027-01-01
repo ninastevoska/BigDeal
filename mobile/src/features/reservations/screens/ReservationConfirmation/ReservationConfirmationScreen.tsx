@@ -1,16 +1,15 @@
 import { useEffect, useState } from 'react';
+
 import {
-  Image,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
-  useWindowDimensions,
 } from 'react-native';
+
 import { SafeAreaView } from 'react-native-safe-area-context';
-import QRCode from 'react-native-qrcode-svg';
 
 import type { OfferDetails } from '@/data/repositories/publicCatalogRepository';
 
@@ -20,6 +19,7 @@ import {
   type BuyerReservation,
 } from '@/data/repositories/buyerReservationRepository';
 
+import { AppIcon } from '@/shared/components/AppIcon';
 import { PrimaryButton } from '@/shared/components/PrimaryButton';
 import { SecondaryButton } from '@/shared/components/SecondaryButton';
 
@@ -28,13 +28,9 @@ import { spacing } from '@/theme/spacing';
 import { radius } from '@/theme/radius';
 import { typography } from '@/theme/typography';
 
-import {
-  formatPrice,
-  formatQuantity,
-  formatPickupDate,
-  formatPickupInterval,
-} from '../../reservationFormatters';
-import { AppIcon } from '@/shared/components/AppIcon';
+import { ReservationQrCard } from '../../components/ReservationQrCard';
+import { ReservationDetailsCard } from '../../components/ReservationDetailsCard';
+import { ReservationStatusBadge } from '../../components/ReservationStatusBadge';
 
 type Props = {
   reservation: BuyerReservation;
@@ -49,17 +45,16 @@ export default function ReservationConfirmationScreen({
   onBackToOffers,
   onOpenReservations,
 }: Props) {
-  const { width } = useWindowDimensions();
-
   const [qrToken, setQrToken] = useState(reservation.qrToken);
   const [qrError, setQrError] = useState('');
   const [loadingQr, setLoadingQr] = useState(false);
-  const [imageFailed, setImageFailed] = useState(false);
+
   const [reservationUnavailable, setReservationUnavailable] =
     useState(false);
 
-  const [currentTime, setCurrentTime] = useState(() => Date.now());
+  const [currentTime, setCurrentTime] = useState(Date.now);
 
+  // Spremljamo veljavnost rezervacije, dokler je zaslon odprt.
   useEffect(() => {
     const timer = setInterval(() => {
       setCurrentTime(Date.now());
@@ -67,7 +62,6 @@ export default function ReservationConfirmationScreen({
 
     return () => clearInterval(timer);
   }, []);
-  const qrSize = Math.min(220, Math.max(100, width - 112));
 
   const address = [
     offer.streetAddress,
@@ -91,8 +85,9 @@ export default function ReservationConfirmationScreen({
     setQrToken(null);
 
     try {
-      const result =
-        await buyerReservationRepository.getQr(reservation.id);
+      const result = await buyerReservationRepository.getQr(
+        reservation.id
+      );
 
       setQrToken(result.qrToken);
     } catch (error) {
@@ -121,7 +116,10 @@ export default function ReservationConfirmationScreen({
           accessibilityLabel="Nazaj na ponudbe"
           style={styles.backButton}
         >
-          <AppIcon name="arrow-left" color={colors.primary} />
+          <AppIcon
+            name="arrow-left"
+            color={colors.primary}
+          />
         </Pressable>
 
         <Text style={styles.headerTitle}>
@@ -132,83 +130,42 @@ export default function ReservationConfirmationScreen({
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.successSection}>
           <View style={styles.successIcon}>
-            <AppIcon name="check" size={48} color={colors.primary} />
+            <AppIcon
+              name="check"
+              size={48}
+              color={colors.primary}
+            />
           </View>
 
           <Text style={styles.successTitle}>
             Rezervacija uspešna!
           </Text>
 
-          <View style={styles.statusBadge}>
-            <Text style={styles.statusText}>
-              {isActive ? 'Potrjena' : 'Ni več aktivna'}
-            </Text>
-          </View>
+          {isActive ? (
+            <ReservationStatusBadge status="CONFIRMED" />
+          ) : (
+            <View style={styles.inactiveBadge}>
+              <Text style={styles.inactiveText}>
+                Ni več aktivna
+              </Text>
+            </View>
+          )}
         </View>
 
-        {isActive && (
-          <View style={styles.qrCard}>
-            <Text style={styles.sectionTitle}>
-              Tvoja koda za prevzem
-            </Text>
-
-            {qrToken ? (
-              <View
-                style={styles.qrContainer}
-                accessible
-                accessibilityLabel="QR-koda za prevzem rezervacije"
-              >
-                <QRCode
-                  value={qrToken}
-                  size={qrSize}
-                  color={colors.text}
-                  backgroundColor={colors.surface}
-                  quietZone={12}
-                  ecl="M"
-                  onError={() => {
-                    setQrToken(null);
-                    setQrError(
-                      'QR-kode ni bilo mogoče prikazati.'
-                    );
-                  }}
-                />
-              </View>
-            ) : (
-              <View style={styles.qrFallback}>
-                <Text style={styles.secondaryText}>
-                  {loadingQr
-                    ? 'Nalaganje QR-kode...'
-                    : 'QR-koda trenutno ni na voljo.'}
-                </Text>
-
-                {qrError !== '' && (
-                  <Text style={styles.errorText}>
-                    {qrError}
-                  </Text>
-                )}
-
-                <PrimaryButton
-                  title="Pridobi QR-kodo"
-                  onPress={refreshQr}
-                  loading={loadingQr}
-                  size="compact"
-                />
-              </View>
-            )}
-
-            <Text style={styles.reservationCode}>
-              {reservation.reservationCode}
-            </Text>
-
-            <Text style={styles.qrDescription}>
-              Ob prevzemu pokaži QR-kodo ali povej
-              prevzemno kodo ponudniku.
-            </Text>
-          </View>
-        )}
-
-        {!isActive && (
-          <View style={styles.card}>
+        {isActive ? (
+          <ReservationQrCard
+            reservationCode={reservation.reservationCode}
+            qrToken={qrToken}
+            loading={loadingQr}
+            error={qrError}
+            onRetry={refreshQr}
+            onQrError={() => {
+              setQrToken(null);
+              setQrError('QR-kode ni bilo mogoče prikazati.');
+            }}
+          />
+        ) : (
+          <View style={styles.noticeCard}>
             <Text style={styles.errorText}>
               {qrError || 'Prevzemna koda ni več veljavna.'}
             </Text>
@@ -220,123 +177,36 @@ export default function ReservationConfirmationScreen({
             Podrobnosti rezervacije
           </Text>
 
-          <View style={styles.card}>
-            <View style={styles.offerRow}>
-              {offer.imageUrl && !imageFailed ? (
-                <Image
-                  source={{ uri: offer.imageUrl }}
-                  style={styles.offerImage}
-                  resizeMode="cover"
-                  onError={() => setImageFailed(true)}
-                />
-              ) : (
-                <View style={styles.imagePlaceholder}>
-                  <AppIcon name="shopping-bag" size={30} color={colors.primary} />
-                </View>
-              )}
-
-              <View style={styles.detailInfo}>
-                <Text style={styles.offerTitle}>
-                  {offer.title}
-                </Text>
-
-                <Text style={styles.secondaryText}>
-                  {formatQuantity(reservation.quantity)}
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.divider} />
-
-            <View style={styles.detailRow}>
-              <View style={styles.detailIcon}>
-                <AppIcon name="calendar-days" size={20} color={colors.primary} />
-              </View>
-
-              <View style={styles.detailInfo}>
-                <Text style={styles.caption}>
-                  Termin prevzema
-                </Text>
-
-                <Text style={styles.detailValue}>
-                  {formatPickupDate(
-                    reservation.pickupStartsAt
-                  )}
-                </Text>
-
-                <Text style={styles.secondaryText}>
-                  {formatPickupInterval(
-                    reservation.pickupStartsAt,
-                    reservation.pickupEndsAt
-                  )}
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.detailRow}>
-              <View style={styles.detailIcon}>
-                <AppIcon name="map-pin" size={20} color={colors.primary} />
-              </View>
-
-              <View style={styles.detailInfo}>
-                <Text style={styles.caption}>
-                  Lokacija prevzema
-                </Text>
-
-                <Text style={styles.detailValue}>
-                  {offer.businessName}
-                </Text>
-
-                {offer.locationName !== offer.businessName && (
-                  <Text style={styles.secondaryText}>
-                    {offer.locationName}
-                  </Text>
-                )}
-
-                <Text style={styles.secondaryText}>
-                  {address || 'Naslov ni na voljo'}
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.divider} />
-
-            <View style={styles.totalRow}>
-              <View style={styles.detailInfo}>
-                <Text style={styles.detailValue}>
-                  Skupaj za plačilo
-                </Text>
-
-                <Text style={styles.caption}>
-                  Plačilo ob osebnem prevzemu
-                </Text>
-              </View>
-
-              <Text style={styles.totalPrice}>
-                {formatPrice(
-                  reservation.totalPrice,
-                  offer.currency
-                )}
-              </Text>
-            </View>
-          </View>
+          <ReservationDetailsCard
+            offerTitle={offer.title}
+            imageUrl={offer.imageUrl}
+            quantity={reservation.quantity}
+            businessName={offer.businessName}
+            locationName={offer.locationName}
+            address={address}
+            pickupStartsAt={reservation.pickupStartsAt}
+            pickupEndsAt={reservation.pickupEndsAt}
+            totalPrice={reservation.totalPrice}
+            currency={offer.currency}
+            active={isActive}
+          />
         </View>
 
         <View style={styles.actions}>
-          {onOpenReservations && (
-            <PrimaryButton
-              title="Moje rezervacije"
-              onPress={onOpenReservations}
-              fullWidth
-            />
-          )}
-
           {onOpenReservations ? (
-            <SecondaryButton
-              title="Nazaj na ponudbe"
-              onPress={onBackToOffers}
-              fullWidth
-            />
+            <>
+              <PrimaryButton
+                title="Moje rezervacije"
+                onPress={onOpenReservations}
+                fullWidth
+              />
+
+              <SecondaryButton
+                title="Nazaj na ponudbe"
+                onPress={onBackToOffers}
+                fullWidth
+              />
+            </>
           ) : (
             <PrimaryButton
               title="Nazaj na ponudbe"
@@ -357,11 +227,16 @@ const styles = StyleSheet.create({
   },
 
   header: {
+    width: '100%',
+    maxWidth: 600,
+    alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
     paddingHorizontal: spacing.lg,
-    paddingTop: Platform.OS === 'web' ? 64 : spacing.sm,
+    paddingTop: Platform.OS === 'web'
+      ? 64
+      : spacing.sm,
     paddingBottom: spacing.md,
   },
 
@@ -376,11 +251,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 
-  backIcon: {
-    fontSize: 24,
-    color: colors.primary,
-  },
-
   headerTitle: {
     ...typography.screenTitle,
     color: colors.text,
@@ -388,6 +258,9 @@ const styles = StyleSheet.create({
   },
 
   content: {
+    width: '100%',
+    maxWidth: 600,
+    alignSelf: 'center',
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
     paddingBottom: spacing.xl,
@@ -409,63 +282,36 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 
-  checkmark: {
-    fontSize: 38,
-    fontWeight: '700',
-    color: colors.success,
-  },
-
   successTitle: {
     ...typography.screenTitle,
     color: colors.primary,
     textAlign: 'center',
   },
 
-  statusBadge: {
-    backgroundColor: colors.accentSoft,
+  inactiveBadge: {
+    backgroundColor: colors.surfaceSecondary,
     borderRadius: radius.full,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
   },
 
-  statusText: {
+  inactiveText: {
     ...typography.caption,
-    fontWeight: '700',
-    color: colors.primary,
+    fontWeight: '600',
+    color: colors.textSecondary,
   },
 
-  qrCard: {
+  noticeCard: {
     backgroundColor: colors.surface,
-    borderRadius: radius.xl,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     padding: spacing.lg,
-    alignItems: 'center',
-    gap: spacing.md,
   },
 
-  qrContainer: {
-    paddingVertical: spacing.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  qrFallback: {
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.lg,
-  },
-
-  reservationCode: {
-    ...typography.sectionTitle,
-    color: colors.primary,
-    letterSpacing: 1.2,
-    textAlign: 'center',
-  },
-
-  qrDescription: {
+  errorText: {
     ...typography.bodySmall,
-    color: colors.textSecondary,
+    color: colors.error,
     textAlign: 'center',
   },
 
@@ -476,102 +322,6 @@ const styles = StyleSheet.create({
   sectionTitle: {
     ...typography.sectionTitle,
     color: colors.text,
-  },
-
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.lg,
-    gap: spacing.lg,
-  },
-
-  offerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-
-  offerImage: {
-    width: 64,
-    height: 64,
-    borderRadius: radius.md,
-  },
-
-  imagePlaceholder: {
-    width: 64,
-    height: 64,
-    borderRadius: radius.md,
-    backgroundColor: colors.accentSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  placeholderIcon: {
-    fontSize: 28,
-  },
-
-  offerTitle: {
-    ...typography.cardTitle,
-    color: colors.text,
-  },
-
-  detailRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.md,
-  },
-
-  detailIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: radius.md,
-    backgroundColor: colors.accentSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  detailInfo: {
-    flex: 1,
-    gap: spacing.xs,
-  },
-
-  detailValue: {
-    ...typography.cardTitle,
-    color: colors.text,
-  },
-
-  secondaryText: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
-  },
-
-  caption: {
-    ...typography.caption,
-    color: colors.textSecondary,
-  },
-
-  divider: {
-    height: 1,
-    backgroundColor: colors.border,
-  },
-
-  totalRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-
-  totalPrice: {
-    ...typography.price,
-    color: colors.primary,
-  },
-
-  errorText: {
-    ...typography.bodySmall,
-    color: colors.error,
-    textAlign: 'center',
   },
 
   actions: {

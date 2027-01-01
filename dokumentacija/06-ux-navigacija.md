@@ -29,9 +29,8 @@ Kupčeva spodnja navigacija vsebuje štiri zavihke:
 - Rezervacije.
 - Profil.
 
-Zavihka Domov in Zemljevid sta implementirana,
-medtem ko sta namenska zaslona Rezervacije in Profil
-še v pripravi.
+Vsi štirje kupčevi zavihki so implementirani.
+Zavihka Rezervacije in Profil zahtevata prijavo uporabnika.
 
 #### Rezervacijski postopek
 
@@ -206,6 +205,39 @@ trenutno odpre zunanjo navigacijo.
 Ob potrditvi sistem preveri veljavnost ponudbe, termin in razpoložljivo količino. Ob uspehu shrani rezervacijo, zmanjša zalogo in kupcu prikaže QR-kodo, termin ter lokacijo prevzema. V primeru napake prikaže razumljivo sporočilo in ne potrdi neuspešne rezervacije.
 
 Plačilo poteka neposredno pri ponudniku. Aplikacija ne omogoča spletnega plačila ali dostave.
+
+### 3.3 Pregled in upravljanje lastnih rezervacij
+
+Zavihek Rezervacije omogoča prijavljenemu uporabniku
+pregled in upravljanje njegovih rezervacij.
+
+Rezervacije so razdeljene na:
+
+- **Aktivne:** rezervacije, ki čakajo na prevzem,
+  razvrščene po najbližjem terminu prevzema.
+- **Pretekle:** prevzete, preklicane in potekle rezervacije,
+  razvrščene od najnovejšega termina proti starejšim.
+
+Aktivne rezervacije prikazujejo podatke o ponudbi,
+količino, skupno ceno in termin prevzema.
+
+Podrobnosti aktivne rezervacije omogočajo:
+
+- Prikaz QR-kode in ročne prevzemne kode.
+- Pregled lokacije prevzema in predogled poti do poslovalnice.
+- Preklic rezervacije pred začetkom termina prevzema.
+
+Pred preklicem mora uporabnik potrditi svojo odločitev.
+Zaledni sistem preveri dovoljenost preklica in sprosti
+rezervirano zalogo. Preklicana rezervacija se premakne
+med pretekle rezervacije.
+
+Pretekle rezervacije ne omogočajo prikaza QR-kode
+ali ponovnega preklica. Uporabnik lahko odpre njihove
+podrobnosti in pripadajočo ponudbo, če je še dostopna.
+
+Po uspešni rezervaciji lahko uporabnik neposredno odpre
+zavihek Rezervacije.
 
 ## 4. Prehod v ponudnikov način
 
