@@ -63,14 +63,14 @@ isOneToOne: false
                   ]
                 },"business_invitations": {
                   Row: {
-                    "accepted_at": string | null,"accepted_by": string | null,"business_id": string,"can_confirm_pickups": boolean,"can_manage_offers": boolean,"can_manage_reservations": boolean,"can_manage_team": boolean,"can_view_audit_logs": boolean,"can_view_statistics": boolean,"created_at": string,"email": string,"expires_at": string,"id": string,"invited_by": string | null,"revoked_at": string | null,"status": Database["public"]['Enums']["business_invitation_status"],"token_hash": string,"updated_at": string
+                    "accepted_at": string | null,"accepted_by": string | null,"business_id": string,"can_confirm_pickups": boolean,"can_manage_offers": boolean,"can_manage_reservations": boolean,"can_manage_team": boolean,"can_view_audit_logs": boolean,"can_view_statistics": boolean,"created_at": string,"email": string,"expires_at": string,"id": string,"invited_by": string | null,"recipient_user_id": string | null,"revoked_at": string | null,"status": Database["public"]['Enums']["business_invitation_status"],"token_hash": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_at"?: string | null,"accepted_by"?: string | null,"business_id": string,"can_confirm_pickups"?: boolean,"can_manage_offers"?: boolean,"can_manage_reservations"?: boolean,"can_manage_team"?: boolean,"can_view_audit_logs"?: boolean,"can_view_statistics"?: boolean,"created_at"?: string,"email": string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"revoked_at"?: string | null,"status"?: Database["public"]['Enums']["business_invitation_status"],"token_hash": string,"updated_at"?: string
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"business_id": string,"can_confirm_pickups"?: boolean,"can_manage_offers"?: boolean,"can_manage_reservations"?: boolean,"can_manage_team"?: boolean,"can_view_audit_logs"?: boolean,"can_view_statistics"?: boolean,"created_at"?: string,"email": string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"recipient_user_id"?: string | null,"revoked_at"?: string | null,"status"?: Database["public"]['Enums']["business_invitation_status"],"token_hash": string,"updated_at"?: string
                   }
                   Update: {
-                    "accepted_at"?: string | null,"accepted_by"?: string | null,"business_id"?: string,"can_confirm_pickups"?: boolean,"can_manage_offers"?: boolean,"can_manage_reservations"?: boolean,"can_manage_team"?: boolean,"can_view_audit_logs"?: boolean,"can_view_statistics"?: boolean,"created_at"?: string,"email"?: string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"revoked_at"?: string | null,"status"?: Database["public"]['Enums']["business_invitation_status"],"token_hash"?: string,"updated_at"?: string
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"business_id"?: string,"can_confirm_pickups"?: boolean,"can_manage_offers"?: boolean,"can_manage_reservations"?: boolean,"can_manage_team"?: boolean,"can_view_audit_logs"?: boolean,"can_view_statistics"?: boolean,"created_at"?: string,"email"?: string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"recipient_user_id"?: string | null,"revoked_at"?: string | null,"status"?: Database["public"]['Enums']["business_invitation_status"],"token_hash"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -88,6 +88,12 @@ isOneToOne: false
     },{
       foreignKeyName: "business_invitations_invited_by_fkey"
       columns: ["invited_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "business_invitations_recipient_user_id_fkey"
+      columns: ["recipient_user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -423,14 +429,14 @@ isOneToOne: true
                   ]
                 },"profiles": {
                   Row: {
-                    "avatar_path": string | null,"birth_date": string | null,"created_at": string,"first_name": string,"id": string,"last_name": string,"personalization_enabled": boolean,"phone": string | null,"updated_at": string
+                    "allow_team_search": boolean,"avatar_path": string | null,"birth_date": string | null,"created_at": string,"first_name": string,"id": string,"last_name": string,"personalization_enabled": boolean,"phone": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_path"?: string | null,"birth_date"?: string | null,"created_at"?: string,"first_name"?: string,"id": string,"last_name"?: string,"personalization_enabled"?: boolean,"phone"?: string | null,"updated_at"?: string
+                    "allow_team_search"?: boolean,"avatar_path"?: string | null,"birth_date"?: string | null,"created_at"?: string,"first_name"?: string,"id": string,"last_name"?: string,"personalization_enabled"?: boolean,"phone"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "avatar_path"?: string | null,"birth_date"?: string | null,"created_at"?: string,"first_name"?: string,"id"?: string,"last_name"?: string,"personalization_enabled"?: boolean,"phone"?: string | null,"updated_at"?: string
+                    "allow_team_search"?: boolean,"avatar_path"?: string | null,"birth_date"?: string | null,"created_at"?: string,"first_name"?: string,"id"?: string,"last_name"?: string,"personalization_enabled"?: boolean,"phone"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
 
@@ -595,6 +601,12 @@ isOneToOne: false
 "assert_can_grant_permissions":
 { Args: { "p_business_id": string,"p_can_confirm_pickups": boolean,"p_can_manage_offers": boolean,"p_can_manage_reservations": boolean,"p_can_manage_team": boolean,"p_can_view_audit_logs": boolean,"p_can_view_statistics": boolean }; Returns: undefined
                            },
+"can_read_team_avatar":
+{ Args: { "p_path": string }; Returns: boolean
+                           },
+"can_view_team_profile":
+{ Args: { "p_business_id": string,"p_user_id": string }; Returns: boolean
+                           },
 "cancel_reservation":
 { Args: { "p_reservation_id": string }; Returns: undefined
                            },
@@ -646,6 +658,11 @@ isOneToOne: false
               "business_id": string,"business_name": string,"can_cancel": boolean,"cancellation_reason": string,"cancelled_at": string,"city": string,"completed_at": string,"created_at": string,"currency": string,"expires_at": string,"latitude": number,"location_id": string,"location_name": string,"longitude": number,"offer_id": string,"offer_image_path": string,"offer_title": string,"original_unit_price": number,"pickup_ends_at": string,"pickup_starts_at": string,"quantity": number,"reservation_code": string,"reservation_id": string,"savings": number,"status": Database["public"]['Enums']["reservation_status"],"street_address": string,"total_price": number,"unit_price": number
             }[]
                            },
+"get_my_team_invitations":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "business_id": string,"business_logo_path": string,"business_name": string,"can_confirm_pickups": boolean,"can_manage_offers": boolean,"can_manage_reservations": boolean,"can_manage_team": boolean,"can_view_audit_logs": boolean,"can_view_statistics": boolean,"created_at": string,"expires_at": string,"invitation_id": string,"status": Database["public"]['Enums']["business_invitation_status"]
+            }[]
+                           },
 "get_offer_route_destination":
 { Args: { "p_offer_id": string }; Returns: {
               "latitude": number,"longitude": number
@@ -661,6 +678,11 @@ isOneToOne: false
               "business_id": string,"business_name": string,"city": string,"discount_percentage": number,"discounted_price": number,"image_path": string,"is_available": boolean,"location_id": string,"offer_id": string,"original_price": number,"saved_at": string,"title": string,"type": Database["public"]['Enums']["offer_type"],"valid_until": string
             }[]
                            },
+"get_team_user_profiles":
+{ Args: { "p_business_id": string,"p_user_ids": (string)[] }; Returns: {
+              "avatar_path": string,"first_name": string,"last_name": string,"user_id": string
+            }[]
+                           },
 "has_business_permission":
 { Args: { "p_business_id": string,"p_permission": string }; Returns: boolean
                            },
@@ -671,6 +693,9 @@ isOneToOne: false
 { Args: { "p_business_id": string,"p_can_confirm_pickups"?: boolean,"p_can_manage_offers"?: boolean,"p_can_manage_reservations"?: boolean,"p_can_manage_team"?: boolean,"p_can_view_audit_logs"?: boolean,"p_can_view_statistics"?: boolean,"p_email": string }; Returns: {
               "expires_at": string,"invitation_id": string,"token": string
             }[]
+                           },
+"invite_team_member":
+{ Args: { "p_business_id": string,"p_can_confirm_pickups"?: boolean,"p_can_manage_offers"?: boolean,"p_can_manage_reservations"?: boolean,"p_can_manage_team"?: boolean,"p_can_view_audit_logs"?: boolean,"p_can_view_statistics"?: boolean,"p_user_id": string }; Returns: string
                            },
 "is_business_member":
 { Args: { "p_business_id": string }; Returns: boolean
@@ -725,17 +750,48 @@ isOneToOne: false
 "require_business_permission":
 { Args: { "p_business_id": string,"p_permission": string }; Returns: undefined
                            },
+"require_manageable_team_member":
+{ Args: { "p_business_id": string,"p_user_id": string }; Returns: {
+              "business_id": string,
+"can_confirm_pickups": boolean,
+"can_manage_offers": boolean,
+"can_manage_reservations": boolean,
+"can_manage_team": boolean,
+"can_view_audit_logs": boolean,
+"can_view_statistics": boolean,
+"id": string,
+"is_active": boolean,
+"joined_at": string,
+"revoked_at": string | null,
+"role": Database["public"]['Enums']["business_member_role"],
+"updated_at": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "business_members"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "require_platform_admin":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "require_user":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"respond_to_team_invitation":
+{ Args: { "p_accept": boolean,"p_invitation_id": string }; Returns: string
+                           },
 "revoke_invitation":
 { Args: { "p_invitation_id": string }; Returns: undefined
                            },
 "revoke_member":
 { Args: { "p_business_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"search_invitable_users":
+{ Args: { "p_business_id": string,"p_query": string }; Returns: {
+              "first_name": string,"last_name": string,"user_id": string
+            }[]
                            },
 "search_offers":
 { Args: { "p_business_id"?: string,"p_category_slug"?: string,"p_latitude"?: number,"p_limit"?: number,"p_longitude"?: number,"p_offset"?: number,"p_radius_meters"?: number,"p_search"?: string,"p_type"?: Database["public"]['Enums']["offer_type"] }; Returns: {
@@ -779,7 +835,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "business_invitation_status": "PENDING"|"ACCEPTED"|"REVOKED"|"EXPIRED","business_member_role": "OWNER"|"EMPLOYEE","business_verification_status": "PENDING"|"VERIFIED"|"REJECTED","notification_channel": "IN_APP"|"PUSH"|"EMAIL","notification_delivery_status": "PENDING"|"PROCESSING"|"SENT"|"FAILED"|"CANCELLED","notification_type": "RESERVATION_CONFIRMED"|"RESERVATION_REMINDER"|"RESERVATION_CANCELLED"|"RESERVATION_CANCELLED_BY_PROVIDER"|"RESERVATION_COMPLETED"|"RESERVATION_EXPIRED"|"NEW_RESERVATION"|"LOW_STOCK"|"SOLD_OUT"|"STOCK_AVAILABLE"|"INVITATION_ACCEPTED"|"PERMISSIONS_CHANGED"|"BUSINESS_VERIFIED"|"BUSINESS_REJECTED"|"INTEREST_OFFER"|"FAVORITE_BUSINESS_OFFER"|"SAVED_OFFER_EXPIRING"|"PROMOTIONAL_DIGEST","offer_status": "DRAFT"|"ACTIVE"|"PAUSED"|"ARCHIVED","offer_type": "PROMOTION"|"RESERVABLE","reservation_status": "CONFIRMED"|"COMPLETED"|"CANCELLED"|"CANCELLED_BY_PROVIDER"|"EXPIRED"
+            "business_invitation_status": "PENDING"|"ACCEPTED"|"REVOKED"|"EXPIRED"|"DECLINED","business_member_role": "OWNER"|"EMPLOYEE","business_verification_status": "PENDING"|"VERIFIED"|"REJECTED","notification_channel": "IN_APP"|"PUSH"|"EMAIL","notification_delivery_status": "PENDING"|"PROCESSING"|"SENT"|"FAILED"|"CANCELLED","notification_type": "RESERVATION_CONFIRMED"|"RESERVATION_REMINDER"|"RESERVATION_CANCELLED"|"RESERVATION_CANCELLED_BY_PROVIDER"|"RESERVATION_COMPLETED"|"RESERVATION_EXPIRED"|"NEW_RESERVATION"|"LOW_STOCK"|"SOLD_OUT"|"STOCK_AVAILABLE"|"INVITATION_ACCEPTED"|"PERMISSIONS_CHANGED"|"BUSINESS_VERIFIED"|"BUSINESS_REJECTED"|"INTEREST_OFFER"|"FAVORITE_BUSINESS_OFFER"|"SAVED_OFFER_EXPIRING"|"PROMOTIONAL_DIGEST"|"INVITATION_RECEIVED","offer_status": "DRAFT"|"ACTIVE"|"PAUSED"|"ARCHIVED","offer_type": "PROMOTION"|"RESERVABLE","reservation_status": "CONFIRMED"|"COMPLETED"|"CANCELLED"|"CANCELLED_BY_PROVIDER"|"EXPIRED"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -899,7 +955,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "business_invitation_status": ["PENDING", "ACCEPTED", "REVOKED", "EXPIRED"],"business_member_role": ["OWNER", "EMPLOYEE"],"business_verification_status": ["PENDING", "VERIFIED", "REJECTED"],"notification_channel": ["IN_APP", "PUSH", "EMAIL"],"notification_delivery_status": ["PENDING", "PROCESSING", "SENT", "FAILED", "CANCELLED"],"notification_type": ["RESERVATION_CONFIRMED", "RESERVATION_REMINDER", "RESERVATION_CANCELLED", "RESERVATION_CANCELLED_BY_PROVIDER", "RESERVATION_COMPLETED", "RESERVATION_EXPIRED", "NEW_RESERVATION", "LOW_STOCK", "SOLD_OUT", "STOCK_AVAILABLE", "INVITATION_ACCEPTED", "PERMISSIONS_CHANGED", "BUSINESS_VERIFIED", "BUSINESS_REJECTED", "INTEREST_OFFER", "FAVORITE_BUSINESS_OFFER", "SAVED_OFFER_EXPIRING", "PROMOTIONAL_DIGEST"],"offer_status": ["DRAFT", "ACTIVE", "PAUSED", "ARCHIVED"],"offer_type": ["PROMOTION", "RESERVABLE"],"reservation_status": ["CONFIRMED", "COMPLETED", "CANCELLED", "CANCELLED_BY_PROVIDER", "EXPIRED"]
+            "business_invitation_status": ["PENDING", "ACCEPTED", "REVOKED", "EXPIRED", "DECLINED"],"business_member_role": ["OWNER", "EMPLOYEE"],"business_verification_status": ["PENDING", "VERIFIED", "REJECTED"],"notification_channel": ["IN_APP", "PUSH", "EMAIL"],"notification_delivery_status": ["PENDING", "PROCESSING", "SENT", "FAILED", "CANCELLED"],"notification_type": ["RESERVATION_CONFIRMED", "RESERVATION_REMINDER", "RESERVATION_CANCELLED", "RESERVATION_CANCELLED_BY_PROVIDER", "RESERVATION_COMPLETED", "RESERVATION_EXPIRED", "NEW_RESERVATION", "LOW_STOCK", "SOLD_OUT", "STOCK_AVAILABLE", "INVITATION_ACCEPTED", "PERMISSIONS_CHANGED", "BUSINESS_VERIFIED", "BUSINESS_REJECTED", "INTEREST_OFFER", "FAVORITE_BUSINESS_OFFER", "SAVED_OFFER_EXPIRING", "PROMOTIONAL_DIGEST", "INVITATION_RECEIVED"],"offer_status": ["DRAFT", "ACTIVE", "PAUSED", "ARCHIVED"],"offer_type": ["PROMOTION", "RESERVABLE"],"reservation_status": ["CONFIRMED", "COMPLETED", "CANCELLED", "CANCELLED_BY_PROVIDER", "EXPIRED"]
           }
         }
 } as const

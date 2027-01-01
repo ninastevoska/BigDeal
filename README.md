@@ -30,6 +30,9 @@ Prototip uporablja demonstracijske podatke in predstavlja osnovo za nadaljnji ra
 - Dostop do lokacije prevzema in ponovni ogled ponudbe iz zgodovine rezervacij.
 - Interaktivni zemljevid poslovalnic z geolokacijo, iskanjem po območju, filtriranjem in pregledom ponudb.
 - Predogled poti do poslovalnice za pešce in voznike, prikaz razdalje in predvidenega časa potovanja ter zagon navigacije v Google Maps.
+- Pregled, sprejemanje in zavračanje poslovnih povabil.
+- Prikaz števila čakajočih poslovnih povabil v profilu.
+- Upravljanje zasebnosti pri iskanju uporabniškega profila.
 
 ### Funkcionalnosti za ponudnike
 
@@ -40,6 +43,12 @@ Prototip uporablja demonstracijske podatke in predstavlja osnovo za nadaljnji ra
 - Skeniranje QR-kod kupcev s kamero in možnost ročnega vnosa prevzemne kode.
 - Preverjanje veljavnosti rezervacije in prikaz podatkov o prevzemu.
 - Potrditev osebnega prevzema s preprečevanjem večkratne potrditve iste rezervacije.
+- Pregled aktivnih in nekdanjih članov poslovne ekipe.
+- Iskanje in povabljanje registriranih uporabnikov neposredno v aplikaciji.
+- Dodeljevanje in spreminjanje individualnih poslovnih pooblastil.
+- Pregled zgodovine poslovnih povabil in preklic čakajočih povabil.
+- Odvzem poslovnega dostopa zaposlenim.
+- Nadzor delegiranja pooblastil na uporabniškem vmesniku in zalednem sistemu.
 
 ### Uporabniški vmesnik
 

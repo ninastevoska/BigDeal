@@ -7,6 +7,7 @@ import {
   type ProviderBusiness,
   providerRepository,
 } from "@/data/repositories/providerRepository";
+
 import { supabase } from "@/data/supabase/client";
 import { EmptyState } from "@/shared/components/EmptyState";
 import { LoadingState } from "@/shared/components/LoadingState";
@@ -15,8 +16,10 @@ import { spacing } from "@/theme/spacing";
 
 import { BusinessPicker } from "../../components/BusinessPicker";
 import { ProviderSignIn } from "../../components/ProviderSignIn";
+
 import ProviderHomeScreen from "../ProviderHome/ProviderHomeScreen";
 import PickupScreen from "../Pickup/PickupScreen";
+import TeamManagementScreen from "../TeamManagement/TeamManagementScreen";
 
 import type { ProviderActionKey } from "../../providerActions";
 
@@ -25,27 +28,35 @@ type ScreenState =
   | { status: "signedOut" }
   | { status: "error" }
   | {
-    status: "ready";
-    businesses: ProviderBusiness[];
-    firstName: string | null;
-  };
+      status: "ready";
+      businesses: ProviderBusiness[];
+      firstName: string | null;
+      userId: string;
+    };
 
 // Vstop v ponudnikov način: prijava -> izbira podjetja -> dinamičen začetni zaslon.
 export default function ProviderStartScreen() {
   const router = useRouter();
-  const [state, setState] = useState<ScreenState>({ status: "loading" });
-  const [selectedBusinessId, setSelectedBusinessId] = useState<string | null>(
-    null,
-  );
-  const [activeAction, setActiveAction] = useState<ProviderActionKey | null>(
-    null,
-  );
+
+  const [state, setState] = useState<ScreenState>({
+    status: "loading",
+  });
+
+  const [selectedBusinessId, setSelectedBusinessId] =
+    useState<string | null>(null);
+
+  const [activeAction, setActiveAction] =
+    useState<ProviderActionKey | null>(null);
 
   const load = useCallback(async (showSpinner: boolean) => {
-    if (showSpinner) setState({ status: "loading" });
+    if (showSpinner) {
+      setState({ status: "loading" });
+    }
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
 
       if (!session) {
         setState({ status: "signedOut" });
@@ -57,7 +68,13 @@ export default function ProviderStartScreen() {
         providerRepository.getFirstName(session.user.id),
       ]);
 
-      setState({ status: "ready", businesses, firstName });
+      setState({
+        status: "ready",
+        businesses,
+        firstName,
+        userId: session.user.id,
+      });
+
     } catch {
       setState({ status: "error" });
     }
@@ -74,6 +91,7 @@ export default function ProviderStartScreen() {
         setActiveAction(null);
         setTimeout(() => load(true), 0);
       }
+
       if (event === "SIGNED_IN") {
         setTimeout(() => load(false), 0);
       }
@@ -92,11 +110,17 @@ export default function ProviderStartScreen() {
 
   function renderContent() {
     if (state.status === "loading") {
-      return <LoadingState message="Nalaganje ponudnikovega načina..." />;
+      return (
+        <LoadingState
+          message="Nalaganje ponudnikovega načina..."
+        />
+      );
     }
 
     if (state.status === "signedOut") {
-      return <ProviderSignIn onOpenBuyer={openBuyer} />;
+      return (
+        <ProviderSignIn onOpenBuyer={openBuyer} />
+      );
     }
 
     if (state.status === "error") {
@@ -110,7 +134,11 @@ export default function ProviderStartScreen() {
       );
     }
 
-    const { businesses, firstName } = state;
+    const {
+      businesses,
+      firstName,
+      userId,
+    } = state;
 
     if (businesses.length === 0) {
       return (
@@ -125,8 +153,10 @@ export default function ProviderStartScreen() {
 
     // Pri enem podjetju izbire ne prikažemo.
     const selectedBusiness =
-      businesses.find((business) => business.id === selectedBusinessId) ??
-        (businesses.length === 1 ? businesses[0] : null);
+      businesses.find(
+        business => business.id === selectedBusinessId
+      ) ??
+      (businesses.length === 1 ? businesses[0] : null);
 
     if (!selectedBusiness) {
       return (
@@ -138,9 +168,9 @@ export default function ProviderStartScreen() {
       );
     }
 
-        // Namenski zaslon za preverjanje in potrditev prevzema.
+    // Namenski zaslon za preverjanje in potrditev prevzema.
     if (
-      activeAction === 'scanQr' &&
+      activeAction === "scanQr" &&
       selectedBusiness.permissions.canConfirmPickups
     ) {
       return (
@@ -148,6 +178,21 @@ export default function ProviderStartScreen() {
           key={selectedBusiness.id}
           businessId={selectedBusiness.id}
           businessName={selectedBusiness.name}
+          onBack={() => setActiveAction(null)}
+        />
+      );
+    }
+
+    // Namenski zaslon za upravljanje članov in povabil.
+    if (
+      activeAction === "team" &&
+      selectedBusiness.permissions.canManageTeam
+    ) {
+      return (
+        <TeamManagementScreen
+          key={`${selectedBusiness.id}:${userId}`}
+          business={selectedBusiness}
+          currentUserId={userId}
           onBack={() => setActiveAction(null)}
         />
       );
@@ -166,8 +211,16 @@ export default function ProviderStartScreen() {
         onSignOut={signOut}
         onAction={action => {
           if (
-            action === 'scanQr' &&
+            action === "scanQr" &&
             selectedBusiness.permissions.canConfirmPickups
+          ) {
+            setActiveAction(action);
+            return true;
+          }
+
+          if (
+            action === "team" &&
+            selectedBusiness.permissions.canManageTeam
           ) {
             setActiveAction(action);
             return true;
@@ -181,8 +234,13 @@ export default function ProviderStartScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.inner}>{renderContent()}</View>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.inner}>
+          {renderContent()}
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -193,6 +251,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
+
   content: {
     flexGrow: 1,
     padding: spacing.lg,
@@ -200,6 +259,7 @@ const styles = StyleSheet.create({
     paddingTop: Platform.OS === "web" ? 88 : spacing.xl,
     paddingBottom: spacing.xxxl,
   },
+
   inner: {
     width: "100%",
     maxWidth: 560,

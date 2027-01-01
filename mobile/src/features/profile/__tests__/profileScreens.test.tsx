@@ -33,8 +33,39 @@ jest.mock('@/data/repositories/authRepository', () => {
   };
 });
 
+jest.mock('expo-router', () => {
+  const actual = jest.requireActual('expo-router') as Record<string, unknown>;
+
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const React = require('react');
+
+  return {
+    ...actual,
+    useFocusEffect: (effect: () => void | (() => void)) =>
+      React.useEffect(effect, [effect]),
+  };
+});
+
+jest.mock('@/data/repositories/providerTeamRepository', () => {
+  const actual = jest.requireActual(
+    '@/data/repositories/providerTeamRepository'
+  ) as Record<string, unknown>;
+
+  return {
+    ...actual,
+    providerTeamRepository: {
+      getReceivedInvitations: jest.fn(() => Promise.resolve([])),
+    },
+  };
+});
+
 jest.mock('@/data/repositories/profileRepository', () => ({
-  profileRepository: { getMyProfile: jest.fn(), updateMyProfile: jest.fn() },
+  profileRepository: {
+    getMyProfile: jest.fn(),
+    updateMyProfile: jest.fn(),
+    getTeamSearchPreference: jest.fn(() => Promise.resolve(false)),
+    updateTeamSearchPreference: jest.fn(() => Promise.resolve()),
+  },
 }));
 
 jest.mock('@/services/profileImageService', () => ({
