@@ -320,21 +320,23 @@ Zaposleni lahko sodeluje tudi v več različnih podjetjih.
 
 ### 7.4 Povabila zaposlenim
 
-Predvideni postopek dodajanja zaposlenega vključuje:
+Postopek dodajanja zaposlenega:
 
-1. Lastnik ali ustrezno pooblaščeni zaposleni vnese e-poštni naslov novega zaposlenega.
-2. Določi njegova poslovna pooblastila.
-3. Določi poslovalnice, do katerih bo imel dostop.
-4. Sistem ustvari in pošlje povabilo.
-5. Zaposleni se prijavi ali ustvari osebni uporabniški račun.
-6. Zaposleni sprejme povabilo.
-7. Sistem aktivira poslovno članstvo.
+1. Zaposleni ima obstoječ uporabniški račun s potrjenim e-poštnim naslovom.
+2. Lastnik ali ustrezno pooblaščeni zaposleni poišče uporabnika.
+3. Izbere uporabnika in določi njegova poslovna pooblastila.
+4. Sistem ustvari poslovno povabilo.
+5. Prejemnik v osebnem profilu pregleda prejeta povabila.
+6. Prejemnik povabilo sprejme ali zavrne.
+7. Ob sprejemu sistem aktivira poslovno članstvo.
 
-Povabilo velja sedem dni.
+Povabilo velja sedem dni in ga je mogoče preklicati.
 
-Povabilo lahko sprejme uporabnik z ustreznim potrjenim e-poštnim naslovom.
+Uporabnik lahko v nastavitvah zasebnosti določi, ali ga upravljavci
+podjetij lahko najdejo po imenu in priimku.
 
-Nesprejeto povabilo je mogoče preklicati.
+Individualno omejevanje dostopa zaposlenega na posamezne poslovalnice
+ostaja predvidena nadgradnja.
 
 ### 7.5 Delegiranje upravljanja zaposlenih
 

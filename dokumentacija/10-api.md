@@ -439,29 +439,39 @@ Vrne: `active_offers, total_reservations, completed_reservations, cancelled_rese
 
 ### 4.8 Ekipa
 
+Upravljanje ekipe zahteva aktivno poslovno članstvo in
+pooblastilo `can_manage_team`.
+
 | Funkcija | Opis |
 |---|---|
-| `invite_employee(p_business_id, p_email, p_can_manage_offers?, p_can_manage_reservations?, p_can_confirm_pickups?, p_can_view_statistics?, p_can_manage_team?, p_can_view_audit_logs?)` | vrne `invitation_id, token, expires_at`; privzeto samo `can_confirm_pickups` |
-| `accept_invitation(p_token)` | kliče povabljeni uporabnik; e-pošta računa se mora ujemati s povabilom; vrne `business_id` |
-| `revoke_invitation(p_invitation_id)` | prekliče nesprejeto povabilo |
-| `list_business_members(p_business_id)` | člani z imeni, e-pošto in pooblastili |
-| `update_member_permissions(p_business_id, p_user_id, …6 pooblastil)` | lastnika ni mogoče spreminjati |
-| `revoke_member(p_business_id, p_user_id)` | odvzame dostop, zgodovina ostane |
+| `search_invitable_users(p_business_id, p_query)` | Iskanje registriranih uporabnikov, ki jih je mogoče povabiti. |
+| `invite_team_member(p_business_id, p_user_id, …6 pooblastil)` | Ustvari poslovno povabilo in obvestilo za prejemnika. |
+| `get_my_team_invitations()` | Vrne prejeta povabila prijavljenega uporabnika. |
+| `respond_to_team_invitation(p_invitation_id, p_accept)` | Sprejem ali zavrnitev povabila. |
+| `revoke_invitation(p_invitation_id)` | Preklic veljavnega čakajočega povabila. |
+| `list_business_members(p_business_id)` | Pregled članov podjetja in njihovih pooblastil. |
+| `update_member_permissions(p_business_id, p_user_id, …6 pooblastil)` | Spreminjanje pooblastil zaposlenega. |
+| `revoke_member(p_business_id, p_user_id)` | Odvzem poslovnega dostopa ob ohranitvi zgodovine članstva. |
+| `get_team_user_profiles(p_business_id, p_user_ids)` | Pridobivanje dovoljenih profilnih podatkov in poti do fotografij. |
 
-Seznam povabil (stolpce navedemo izrecno, ker `token_hash` ni dostopen in `select('*')` vrne napako):
+#### Varnost
 
-```typescript
-const { data } = await supabase
-  .from('business_invitations')
-  .select('id, email, status, created_at, expires_at, can_manage_offers, can_manage_reservations, can_confirm_pickups')
-  .eq('business_id', businessId);
-```
+- Iskanje po imenu in priimku zahteva uporabnikovo soglasje.
+- Iskanje po celotnem e-poštnem naslovu je omogočeno tudi brez tega soglasja.
+- Povabila so vezana na prejemnikov uporabniški račun in potrjen e-poštni naslov.
+- Povabilo velja sedem dni.
+- Uporabnik lahko dodeli samo podmnožico lastnih pooblastil.
+- Upravljanje člana zahteva vsa njegova trenutna pooblastila.
+- Spreminjanje lastnih pooblastil in pooblastil lastnika ni dovoljeno.
+- Ob sprejemu povabila se ponovno preverijo pooblastila pošiljatelja.
+- Profilne fotografije se hranijo v zasebni shrambi in prikazujejo prek časovno omejenih podpisanih URL-jev.
 
-Pošiljanje e-pošte s povabilom še ni implementirano: `token` za zdaj delimo ročno (npr. povezava ali koda v aplikaciji).
+Funkciji `invite_employee` in `accept_invitation` ostajata zaradi
+združljivosti s starejšim načinom povabil. Novi uporabniški vmesnik
+uporablja `invite_team_member` in `respond_to_team_invitation`.
 
-Zaposleni ne more dodeliti pooblastila, ki ga sam nima (`PERMISSION_ESCALATION`).
-
----
+Poslovna povabila ustvarijo zapise obvestil v podatkovni bazi.
+Potisno in e-poštno obveščanje še nista implementirana.
 
 ## 5. Administrator
 
@@ -546,6 +556,7 @@ Administratorja dodamo ročno v tabelo `platform_admins`.
 | `MEMBER_NOT_FOUND` | Član ne obstaja. |
 | `CANNOT_MODIFY_OWNER` | Lastnikovih pooblastil ni mogoče spreminjati. |
 | `PERMISSION_ESCALATION` | Ne morete dodeliti pooblastila, ki ga sami nimate. |
+| `CANNOT_MODIFY_SELF` | Uporabnik ne more spreminjati lastnih poslovnih pooblastil ali si odvzeti poslovnega dostopa. |
 
 ## 9. Migracije
 

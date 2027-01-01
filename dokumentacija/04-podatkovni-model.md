@@ -39,6 +39,8 @@ Atributi:
 - `avatar_path` – pot do profilne fotografije.
 - `personalization_enabled` – nastavitev personalizacije.
 - `created_at`, `updated_at` – čas nastanka in zadnje spremembe.
+- `allow_team_search` – uporabnikovo soglasje za iskanje profila
+  po imenu in priimku. Privzeta vrednost je `FALSE`.
 
 Avtentikacijske podatke upravlja Supabase Auth, zato e-poštnih naslovov in gesel ne podvajamo v uporabniškem profilu.
 
@@ -143,8 +145,11 @@ Atributi:
 - `created_at`, `expires_at`, `updated_at` – časovni podatki.
 - `accepted_at`, `accepted_by` – podatki o sprejetju.
 - `revoked_at` – čas preklica.
+- `recipient_user_id` – povezava z uporabniškim profilom prejemnika
+  poslovnega povabila.
 
-Statusi povabila so `PENDING`, `ACCEPTED`, `REVOKED` in `EXPIRED`.
+Statusi povabila so `PENDING`, `ACCEPTED`, `DECLINED`,
+`REVOKED` in `EXPIRED`.
 
 Privzeta veljavnost povabila je sedem dni. Povabilo in aktivno poslovno članstvo predstavljata ločena podatkovna koncepta.
 

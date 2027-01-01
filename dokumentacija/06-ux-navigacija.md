@@ -299,6 +299,47 @@ COMPLETED, kupec pa rezervacijo vidi med preteklimi
 rezervacijami z oznako »Prevzeta«.
 
 Ponudnik lahko nato nadaljuje z naslednjim prevzemom.
+### Upravljanje poslovne ekipe
+
+Uporabnik s pooblastilom za upravljanje ekipe lahko prek
+ponudnikovega začetnega zaslona dostopa do funkcionalnosti
+Upravljaj ekipo.
+
+Zaslon vsebuje dva zavihka:
+
+- Člani: aktivni in nekdanji člani podjetja, poslovne vloge,
+  profilne fotografije ter dodeljena pooblastila.
+- Povabila: čakajoča in pretekla poslovna povabila z možnostjo
+  preklica veljavnih povabil.
+
+#### Povabljanje zaposlenega
+
+1. Upravljavec izbere možnost Povabi zaposlenega.
+2. Poišče registriranega uporabnika po celotnem e-poštnem
+   naslovu ali imenu in priimku, če je uporabnik dovolil iskanje.
+3. Izbere uporabnika in določi poslovna pooblastila.
+4. Pošlje poslovno povabilo z veljavnostjo sedem dni.
+
+Prejemnik v osebnem profilu odpre razdelek Poslovna povabila,
+pregleda podjetje in predlagana pooblastila ter povabilo sprejme
+ali zavrne.
+
+Po sprejemu povabila pridobi dostop do podjetja brez ustvarjanja
+dodatnega uporabniškega računa.
+
+#### Upravljanje pooblastil in zasebnost
+
+Zaposleni lahko dodeljuje samo pooblastila, ki jih ima sam,
+ter upravlja člane, katerih pooblastila so podmnožica njegovih.
+
+Spreminjanje lastnih pooblastil in pooblastil lastnikov ni dovoljeno.
+
+Profilne fotografije ostanejo v zasebni shrambi. Dostop je omejen
+glede na aktivno članstvo, veljavna povabila in uporabnikovo
+nastavitev zasebnosti.
+
+Splošni sistem obvestil in potisna obvestila bodo predmet
+ločene razvojne naloge.
 
 ## 6. Pravila uporabniškega vmesnika
 
