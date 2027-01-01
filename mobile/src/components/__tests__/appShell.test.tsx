@@ -13,7 +13,13 @@ const mockOpenBrowserAsync = jest.fn<
   (url: string, options?: unknown) => Promise<unknown>
 >();
 
-const mockRouter = { push: jest.fn() };
+const mockRouter = { push: jest.fn(), navigate: jest.fn() };
+let mockParams: Record<string, string | undefined> = {};
+let mockAuth: { user: unknown; loading: boolean } = { user: null, loading: false };
+
+jest.mock('@/shared/hooks/useAuthSession', () => ({
+  useAuthSession: () => mockAuth,
+}));
 
 let mockColorScheme: 'light' | 'dark' = 'light';
 let mockUnreadCount = 0;
@@ -65,6 +71,7 @@ jest.mock('expo-router', () => {
     ),
 
     useRouter: () => mockRouter,
+    useLocalSearchParams: () => mockParams,
 
     // Stack izriše imena svojih zaslonov, da preverimo,
     // katere poti obstajajo.
@@ -487,22 +494,64 @@ describe('Zavihki aplikacije', () => {
   });
 
 
-  it('gumb Ponudnik v glavi odpre ponudnikov del', async () => {
+  it('gost v glavi vidi Prijavi se, ki odpre profil', async () => {
     const user = userEvent.setup();
+    mockAuth = { user: null, loading: false };
 
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const BuyerHeader = require('@/shared/components/BuyerHeader').default;
 
     await render(<BuyerHeader />);
 
-    await user.press(
-      screen.getByRole('button', {
-        name: 'Odpri ponudnikov del',
-      })
-    );
+    expect(screen.queryByText('Ponudnik')).toBeNull();
+    await user.press(screen.getByRole('button', { name: 'Prijavi se' }));
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/profile');
+  });
 
-    expect(mockRouter.push)
-      .toHaveBeenCalledWith('/provider');
+
+  it('prijavljen uporabnik v glavi vidi začetnice, ki odprejo profil', async () => {
+    const user = userEvent.setup();
+    mockAuth = {
+      user: { id: 'u1', email: 'nina@primer.si', user_metadata: { first_name: 'Nina', last_name: 'Stevoska' } },
+      loading: false,
+    };
+
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const BuyerHeader = require('@/shared/components/BuyerHeader').default;
+
+    await render(<BuyerHeader />);
+
+    expect(screen.getByText('NS')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Prijavi se' })).toBeNull();
+    await user.press(screen.getByRole('button', { name: 'Odpri moj profil' }));
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/profile');
+  });
+
+
+  it('med preverjanjem prijave glava ne prikaže gumba', async () => {
+    mockAuth = { user: null, loading: true };
+
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const BuyerHeader = require('@/shared/components/BuyerHeader').default;
+
+    await render(<BuyerHeader />);
+
+    expect(screen.getByText('BigDeal.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+
+  it.each([
+    [{ given_name: 'Tilen', family_name: 'Mlakar' }, 'tilen@gmail.com', 'TM'],
+    [{ full_name: 'Eva Marija Zupančič' }, 'eva@primer.si', 'EM'],
+    [{ name: 'Jan' }, 'jan@primer.si', 'J'],
+    [{}, 'kupec@bigdeal.test', 'K'],
+    [undefined, undefined, '?'],
+  ])('začetnice iz %p', (metadata, email, initials) => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { getUserInitials } = require('@/shared/components/BuyerHeader');
+
+    expect(getUserInitials({ id: 'u1', email, user_metadata: metadata })).toBe(initials);
   });
 
 
@@ -589,5 +638,38 @@ describe('Zavihki aplikacije', () => {
     expect(
       screen.getByText('Ponudnikov način')
     ).toBeOnTheScreen();
+  });
+
+
+  it('pot /provider preda podjetje, izbrano v profilu', async () => {
+    const received: unknown[] = [];
+    mockParams = { businessId: 'b2' };
+    jest.doMock(
+      '@/features/provider/screens/ProviderStart/ProviderStartScreen',
+      () => ({
+        __esModule: true,
+        default: (props: { initialBusinessId: string | null; openPicker: boolean }) => {
+          received.push(props.initialBusinessId, props.openPicker);
+          return <Text>Ponudnikov način</Text>;
+        },
+      })
+    );
+
+    let ProviderTab: () => React.JSX.Element = () => <View />;
+
+    jest.isolateModules(() => {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      ProviderTab = require('@/app/provider').default;
+    });
+
+    await render(<ProviderTab />);
+
+    expect(received).toEqual(['b2', false]);
+
+    received.length = 0;
+    mockParams = { picker: '1' };
+    await render(<ProviderTab />);
+    expect(received).toEqual([null, true]);
+    mockParams = {};
   });
 });

@@ -17,6 +17,8 @@ export type SignUpInput = {
   password: string;
   firstName: string;
   lastName: string;
+  // Uporabnik želi po potrditvi računa ustvariti podjetje.
+  wantsBusiness?: boolean;
 };
 
 export type GoogleSignInResult = 'signed_in' | 'cancelled' | 'redirected';
@@ -50,6 +52,7 @@ export const authRepository = {
         data: {
           first_name: input.firstName.trim(),
           last_name: input.lastName.trim(),
+          ...(input.wantsBusiness ? { wants_business: true } : {}),
         },
       },
     });
@@ -180,6 +183,14 @@ export const authRepository = {
     return 'signed_in';
   },
 
+  // Ko uporabnik podjetje ustvari ali korak preskoči, želje ne
+  // prikazujemo več.
+  async clearBusinessIntent(): Promise<void> {
+    const { error } = await supabase.auth.updateUser({ data: { wants_business: false } });
+
+    if (error) throw error;
+  },
+
   async signOut(): Promise<void> {
     const { error } = await supabase.auth.signOut();
 
@@ -256,6 +267,11 @@ export function hasPasswordLogin(user: User): boolean {
   }
 
   return user.app_metadata?.provider === 'email';
+}
+
+// Ob registraciji je uporabnik izbral »Želim postati ponudnik«.
+export function wantsBusinessSetup(user: User): boolean {
+  return user.user_metadata?.wants_business === true;
 }
 
 export function isGoogleUser(user: User): boolean {

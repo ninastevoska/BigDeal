@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { StyleSheet, Switch, Text, View } from 'react-native';
 
 import { authRepository } from '@/data/repositories/authRepository';
 import { getAuthErrorMessage } from '@/features/auth/authErrors';
@@ -14,6 +14,9 @@ import { GoogleSignInButton } from '@/features/auth/components/GoogleSignInButto
 import { AppInput } from '@/shared/components/AppInput';
 import { FormMessage } from '@/shared/components/FormMessage';
 import { PrimaryButton } from '@/shared/components/PrimaryButton';
+import { colors } from '@/theme/colors';
+import { spacing } from '@/theme/spacing';
+import { typography } from '@/theme/typography';
 import { authStyles } from './authStyles';
 
 type Props = {
@@ -30,6 +33,7 @@ export function SignUpForm({ onNeedsConfirmation }: Props) {
     password: '',
     confirmation: '',
   });
+  const [wantsBusiness, setWantsBusiness] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<Fields, string>>>({});
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -63,6 +67,7 @@ export function SignUpForm({ onNeedsConfirmation }: Props) {
         password: values.password,
         firstName: values.firstName,
         lastName: values.lastName,
+        wantsBusiness,
       });
 
       // Brez potrditve Supabase uporabnika takoj prijavi.
@@ -133,6 +138,21 @@ export function SignUpForm({ onNeedsConfirmation }: Props) {
         error={errors.confirmation}
       />
 
+      <View style={styles.providerRow}>
+        <View style={styles.providerText}>
+          <Text style={styles.providerTitle}>Želim postati ponudnik</Text>
+          <Text style={authStyles.description}>
+            Po potrditvi računa ustvariš svoje podjetje in objavljaš ponudbe.
+          </Text>
+        </View>
+        <Switch
+          value={wantsBusiness}
+          onValueChange={setWantsBusiness}
+          accessibilityLabel="Želim postati ponudnik"
+          trackColor={{ true: colors.primary, false: colors.border }}
+        />
+      </View>
+
       {formError ? <FormMessage type="error" message={formError} /> : null}
 
       <PrimaryButton title="Ustvari račun" onPress={submit} loading={submitting} fullWidth />
@@ -145,3 +165,16 @@ export function SignUpForm({ onNeedsConfirmation }: Props) {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  providerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: 12,
+    backgroundColor: colors.surfaceSecondary,
+  },
+  providerText: { flex: 1, gap: 2 },
+  providerTitle: { ...typography.bodySmall, color: colors.text, fontWeight: '600' },
+});

@@ -71,7 +71,7 @@ SELECT is(
               'deactivate_pickup_slot', 'create_reservation', 'get_reservation_qr',
               'cancel_reservation', 'provider_cancel_reservation', 'get_my_reservations',
               'get_business_reservations', 'verify_pickup', 'confirm_pickup',
-              'get_business_statistics', 'get_saved_offers'
+              'get_business_statistics', 'get_saved_offers', 'admin_get_businesses'
           ])
           AND has_function_privilege('anon', p.oid, 'EXECUTE')
         ORDER BY 1

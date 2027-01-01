@@ -78,7 +78,6 @@ describe('buildProviderActions', () => {
     expect(keys(actions.secondary)).toEqual([
       'todayPickups',
       'manageOffers',
-      'reservations',
       'statistics',
       'team',
       'business',
@@ -119,6 +118,6 @@ describe('buildProviderActions', () => {
     );
 
     expect(keys(actions.primary)).toEqual([]);
-    expect(keys(actions.secondary)).toEqual(['todayPickups', 'reservations']);
+    expect(keys(actions.secondary)).toEqual(['todayPickups']);
   });
 });

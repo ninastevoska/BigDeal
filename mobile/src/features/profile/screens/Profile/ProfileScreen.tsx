@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import type { User } from "@supabase/supabase-js";
 
@@ -12,16 +12,25 @@ import {
   profileRepository,
   type UserProfile,
 } from "@/data/repositories/profileRepository";
+import { adminRepository } from "@/data/repositories/adminRepository";
+import AdminBusinessesScreen from "@/features/admin/screens/AdminBusinesses/AdminBusinessesScreen";
 import { getAuthErrorMessage } from "@/features/auth/authErrors";
 import { EmailChangeForm } from "@/features/profile/components/EmailChangeForm";
+import { MyBusinessesSection } from "@/features/profile/components/MyBusinessesSection";
 import { PasswordChangeForm } from "@/features/profile/components/PasswordChangeForm";
 import { PersonalDetailsForm } from "@/features/profile/components/PersonalDetailsForm";
 import { ProfileAvatarPicker } from "@/features/profile/components/ProfileAvatarPicker";
+import { ProfileInvitationsShortcut } from "@/features/profile/components/ProfileInvitationsShortcut";
+import {
+  ProfileMenu,
+  type ProfileMenuItem,
+  ProfileSubpageHeader,
+} from "@/features/profile/components/ProfileMenu";
+import { ProfileNotificationsShortcut } from "@/features/profile/components/ProfileNotificationsShortcut";
+import { ProfilePrivacySettings } from "@/features/profile/components/ProfilePrivacySettings";
 import { ProfileSection } from "@/features/profile/components/ProfileSection";
 import { SavedOffersSection } from "@/features/profile/components/SavedOffersSection";
-import { ProfileInvitationsShortcut } from "@/features/profile/components/ProfileInvitationsShortcut";
-import { ProfilePrivacySettings } from "@/features/profile/components/ProfilePrivacySettings";
-import { ProfileNotificationsShortcut } from "@/features/profile/components/ProfileNotificationsShortcut";
+import RegisterBusinessScreen from "@/features/provider/screens/RegisterBusiness/RegisterBusinessScreen";
 import { profileImageService } from "@/services/profileImageService";
 import { EmptyState } from "@/shared/components/EmptyState";
 import { FormMessage } from "@/shared/components/FormMessage";
@@ -31,10 +40,16 @@ import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
 
+type Page = "menu" | "personal" | "saved" | "settings" | "addBusiness" | "admin";
+
 type Props = {
   user: User;
   onOpenNotifications?: () => void;
   onOpenInvitations?: () => void;
+  onOpenReservations?: () => void;
+  onOpenBusiness?: (businessId: string) => void;
+  // Po ustvarjanju podjetja odpremo izbiro podjetja v ponudnikovem delu.
+  onBusinessRegistered?: (businessId: string) => void;
   onOpenOffer?: (
     offer: { id: string; type: "PROMOTION" | "RESERVABLE" },
   ) => void;
@@ -48,14 +63,27 @@ function getInitials(profile: UserProfile | null, email: string): string {
   return (initials || email.charAt(0) || "?").toUpperCase();
 }
 
-// Upravljanje uporabniškega profila: fotografija, ime in priimek,
-// datum rojstva, shranjene ponudbe, e-poštni naslov, geslo in odjava.
+const PAGE_TITLES: Record<Exclude<Page, "menu">, string> = {
+  personal: "Osebni podatki",
+  saved: "Shranjene ponudbe",
+  settings: "Nastavitve računa",
+  addBusiness: "Dodaj podjetje",
+  admin: "Administracija",
+};
+
+// Profil kot meni (po prototipu): osebni podatki, shranjene ponudbe,
+// rezervacije, obvestila, povabila, nastavitve računa, moja podjetja
+// in odjava. Vsaka vrstica odpre svojo podstran.
 export default function ProfileScreen({
   user,
   onOpenOffer = () => {},
   onOpenInvitations,
   onOpenNotifications,
+  onOpenReservations,
+  onOpenBusiness = () => {},
+  onBusinessRegistered,
 }: Props) {
+  const [page, setPage] = useState<Page>("menu");
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -63,6 +91,8 @@ export default function ProfileScreen({
   const [reloadKey, setReloadKey] = useState(0);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [isAdmin, setIsAdmin] = useState(false);
 
   const email = user.email ?? "";
   const passwordLogin = hasPasswordLogin(user);
@@ -81,12 +111,14 @@ export default function ProfileScreen({
     Promise.all([
       profileRepository.getMyProfile(),
       profileImageService.getAvatar().catch(() => null),
+      adminRepository.isPlatformAdmin().catch(() => false),
     ])
-      .then(([nextProfile, nextAvatar]) => {
+      .then(([nextProfile, nextAvatar, nextIsAdmin]) => {
         if (!active) return;
 
         setProfile(nextProfile);
         setAvatarUrl(nextAvatar);
+        setIsAdmin(nextIsAdmin);
         setLoadError("");
       })
       .catch((error) => {
@@ -104,6 +136,11 @@ export default function ProfileScreen({
       active = false;
     };
   }, [user.id, reloadKey]);
+
+  function openPage(next: Page) {
+    setNotice("");
+    setPage(next);
+  }
 
   async function signOut() {
     if (signingOut) return;
@@ -149,6 +186,128 @@ export default function ProfileScreen({
   }
 
   const fullName = `${profile.firstName} ${profile.lastName}`.trim();
+  const initials = getInitials(profile, email);
+
+  function renderPage() {
+    switch (page) {
+      case "personal":
+        return (
+          <>
+            <ProfileAvatarPicker
+              avatarUrl={avatarUrl}
+              initials={initials}
+              onChanged={loadAvatar}
+            />
+            <PersonalDetailsForm profile={profile as UserProfile} onSaved={setProfile} />
+          </>
+        );
+
+      case "saved":
+        return <SavedOffersSection onOpenOffer={onOpenOffer} />;
+
+      case "settings":
+        return (
+          <>
+            <EmailChangeForm
+              currentEmail={email}
+              requiresPassword={passwordLogin}
+              pendingEmail={user.new_email}
+            />
+
+            {passwordLogin ? <PasswordChangeForm email={email} /> : (
+              <ProfileSection
+                title="Geslo"
+                description="Prijavljaš se z Google računom, zato gesla za BigDeal nimaš. Geslo urejaš v Google računu."
+              >
+                {null}
+              </ProfileSection>
+            )}
+
+            <ProfilePrivacySettings key={user.id} userId={user.id} />
+          </>
+        );
+
+      case "addBusiness":
+        return (
+          <RegisterBusinessScreen
+            onRegistered={(businessId) => {
+              setPage("menu");
+              setNotice(
+                "Podjetje je oddano v preverjanje. Najdeš ga pod Moja podjetja.",
+              );
+              onBusinessRegistered?.(businessId);
+            }}
+          />
+        );
+
+      case "admin":
+        return <AdminBusinessesScreen />;
+
+      default:
+        return null;
+    }
+  }
+
+  if (page !== "menu") {
+    return (
+      <ScrollView
+        key={page}
+        style={styles.container}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
+        <ProfileSubpageHeader
+          title={PAGE_TITLES[page]}
+          onBack={() => openPage("menu")}
+        />
+        {renderPage()}
+      </ScrollView>
+    );
+  }
+
+  const menuItems: ProfileMenuItem[] = [
+    {
+      key: "personal",
+      icon: "user-round",
+      label: "Osebni podatki",
+      description: "Ime, priimek, datum rojstva in fotografija",
+      onPress: () => openPage("personal"),
+    },
+    {
+      key: "saved",
+      icon: "heart",
+      label: "Shranjene ponudbe",
+      onPress: () => openPage("saved"),
+    },
+  ];
+
+  if (onOpenReservations) {
+    menuItems.push({
+      key: "reservations",
+      icon: "ticket",
+      label: "Moje rezervacije",
+      onPress: onOpenReservations,
+    });
+  }
+
+  // Vrstico vidijo samo administratorji platforme.
+  if (isAdmin) {
+    menuItems.push({
+      key: "admin",
+      icon: "clipboard-list",
+      label: "Administracija",
+      description: "Potrjevanje podjetij",
+      onPress: () => openPage("admin"),
+    });
+  }
+
+  menuItems.push({
+    key: "settings",
+    icon: "settings",
+    label: "Nastavitve računa",
+    description: "E-pošta, geslo in zasebnost",
+    onPress: () => openPage("settings"),
+  });
 
   return (
     <ScrollView
@@ -156,23 +315,35 @@ export default function ProfileScreen({
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <View style={styles.header}>
-        <ProfileAvatarPicker
-          avatarUrl={avatarUrl}
-          initials={getInitials(profile, email)}
-          onChanged={loadAvatar}
-        />
-        <Text style={styles.name}>{fullName || "Brez imena"}</Text>
-        <Text style={styles.email}>{email}</Text>
-        {isGoogleUser(user)
-          ? <Text style={styles.badge}>Prijava z Google računom</Text>
-          : null}
+      <Text style={styles.title} accessibilityRole="header">Profil</Text>
+
+      <View style={styles.account}>
+        <View style={styles.avatar}>
+          {avatarUrl
+            ? (
+              <Image
+                source={{ uri: avatarUrl }}
+                style={styles.avatarImage}
+                accessibilityLabel="Profilna fotografija"
+              />
+            )
+            : <Text style={styles.initials}>{initials}</Text>}
+        </View>
+        <View style={styles.accountText}>
+          <Text style={styles.name}>{fullName || "Brez imena"}</Text>
+          <Text style={styles.email}>{email}</Text>
+          {isGoogleUser(user)
+            ? <Text style={styles.badge}>Prijava z Google računom</Text>
+            : null}
+        </View>
       </View>
 
+      {notice ? <FormMessage type="success" message={notice} /> : null}
+
+      <ProfileMenu items={menuItems} />
+
       {onOpenNotifications && (
-        <ProfileNotificationsShortcut
-          onPress={onOpenNotifications}
-        />
+        <ProfileNotificationsShortcut onPress={onOpenNotifications} />
       )}
       {onOpenInvitations && (
         <ProfileInvitationsShortcut
@@ -180,25 +351,11 @@ export default function ProfileScreen({
           onPress={onOpenInvitations}
         />
       )}
-      <SavedOffersSection onOpenOffer={onOpenOffer} />
 
-      <PersonalDetailsForm profile={profile} onSaved={setProfile} />
-      <ProfilePrivacySettings key={user.id} userId={user.id} />
-
-      <EmailChangeForm
-        currentEmail={email}
-        requiresPassword={passwordLogin}
-        pendingEmail={user.new_email}
+      <MyBusinessesSection
+        onOpenBusiness={onOpenBusiness}
+        onAddBusiness={() => openPage("addBusiness")}
       />
-
-      {passwordLogin ? <PasswordChangeForm email={email} /> : (
-        <ProfileSection
-          title="Geslo"
-          description="Prijavljaš se z Google računom, zato gesla za BigDeal nimaš. Geslo urejaš v Google računu."
-        >
-          {null}
-        </ProfileSection>
-      )}
 
       {signOutError
         ? <FormMessage type="error" message={signOutError} />
@@ -214,6 +371,8 @@ export default function ProfileScreen({
   );
 }
 
+const AVATAR_SIZE = 56;
+
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   content: {
@@ -224,17 +383,25 @@ const styles = StyleSheet.create({
     maxWidth: 560,
     alignSelf: "center",
   },
-  header: {
+  title: { ...typography.screenTitle, color: colors.text },
+  account: {
+    flexDirection: "row",
     alignItems: "center",
-    gap: spacing.xs,
-    paddingVertical: spacing.md,
+    gap: spacing.md,
   },
-  name: {
-    ...typography.sectionTitle,
-    color: colors.text,
-    textAlign: "center",
-    marginTop: spacing.sm,
+  avatar: {
+    width: AVATAR_SIZE,
+    height: AVATAR_SIZE,
+    borderRadius: AVATAR_SIZE / 2,
+    backgroundColor: colors.accent,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
   },
+  avatarImage: { width: "100%", height: "100%" },
+  initials: { fontSize: 20, fontWeight: "700", color: colors.primary },
+  accountText: { flex: 1, gap: 2, alignItems: "flex-start" },
+  name: { ...typography.cardTitle, fontSize: 18, color: colors.text },
   email: { ...typography.bodySmall, color: colors.textSecondary },
   badge: {
     ...typography.caption,

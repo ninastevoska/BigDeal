@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { Platform, ScrollView, StyleSheet, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 
@@ -7,18 +7,21 @@ import {
   type ProviderBusiness,
   providerRepository,
 } from "@/data/repositories/providerRepository";
+import { selectedBusinessStorage } from "@/data/storage/selectedBusinessStorage";
 
 import { supabase } from "@/data/supabase/client";
 import { EmptyState } from "@/shared/components/EmptyState";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
+import { typography } from "@/theme/typography";
 
 import { BusinessPicker } from "../../components/BusinessPicker";
-import { ProviderSignIn } from "../../components/ProviderSignIn";
 
 import ProviderHomeScreen from "../ProviderHome/ProviderHomeScreen";
 import PickupScreen from "../Pickup/PickupScreen";
+import PickupsOverviewScreen from "../PickupsOverview/PickupsOverviewScreen";
+import RegisterBusinessScreen from "../RegisterBusiness/RegisterBusinessScreen";
 import TeamManagementScreen from "../TeamManagement/TeamManagementScreen";
 
 import type { ProviderActionKey } from "../../providerActions";
@@ -34,8 +37,39 @@ type ScreenState =
       userId: string;
     };
 
-// Vstop v ponudnikov način: prijava -> izbira podjetja -> dinamičen začetni zaslon.
-export default function ProviderStartScreen() {
+type Props = {
+  // Podjetje, izbrano v profilu pod »Moja podjetja«.
+  initialBusinessId?: string | null;
+  // Po ustvarjanju podjetja najprej pokažemo izbiro podjetja.
+  openPicker?: boolean;
+};
+
+// Katero podjetje odpremo ob vstopu: izbrano v profilu, nato zadnje
+// shranjeno, pri enem samem podjetju pa kar tega.
+function chooseBusiness(
+  businesses: ProviderBusiness[],
+  preferredId: string | null,
+  storedId: string | null,
+  showPicker: boolean,
+): string | null {
+  const exists = (id: string | null) =>
+    id !== null && businesses.some(business => business.id === id);
+
+  if (exists(preferredId)) return preferredId;
+  if (showPicker) return null;
+  if (exists(storedId)) return storedId;
+  if (businesses.length === 1) return businesses[0].id;
+
+  return null;
+}
+
+// Vstop v ponudnikov način: izbira podjetja -> dinamičen začetni zaslon.
+// Prijava je skupna za vso aplikacijo (zavihek Profil). Izbrano podjetje
+// si zapomnimo, zato uporabnika ne sprašujemo ob vsakem vstopu.
+export default function ProviderStartScreen({
+  initialBusinessId = null,
+  openPicker = false,
+}: Props) {
   const router = useRouter();
 
   const [state, setState] = useState<ScreenState>({
@@ -47,6 +81,28 @@ export default function ProviderStartScreen() {
 
   const [activeAction, setActiveAction] =
     useState<ProviderActionKey | null>(null);
+
+  const [registering, setRegistering] = useState(false);
+
+  // Izbira iz profila oziroma zahteva za izbiro velja samo ob prvem
+  // nalaganju, pozneje obdržimo trenutno izbiro.
+  const preference = useRef({
+    businessId: initialBusinessId,
+    showPicker: openPicker,
+  });
+  const selectedRef = useRef<string | null>(null);
+
+  const selectBusiness = useCallback(
+    (userId: string, businessId: string | null) => {
+      selectedRef.current = businessId;
+      setSelectedBusinessId(businessId);
+
+      if (businessId) {
+        selectedBusinessStorage.set(userId, businessId);
+      }
+    },
+    [],
+  );
 
   const load = useCallback(async (showSpinner: boolean) => {
     if (showSpinner) {
@@ -63,22 +119,34 @@ export default function ProviderStartScreen() {
         return;
       }
 
-      const [businesses, firstName] = await Promise.all([
+      const userId = session.user.id;
+      const [businesses, firstName, storedId] = await Promise.all([
         providerRepository.getMyBusinesses(),
-        providerRepository.getFirstName(session.user.id),
+        providerRepository.getFirstName(userId),
+        selectedBusinessStorage.get(userId),
       ]);
 
+      const { businessId, showPicker } = preference.current;
+      preference.current = { businessId: null, showPicker: false };
+
+      const next = chooseBusiness(
+        businesses,
+        businessId ?? selectedRef.current,
+        storedId,
+        showPicker,
+      );
+
+      selectBusiness(userId, next);
       setState({
         status: "ready",
         businesses,
         firstName,
-        userId: session.user.id,
+        userId,
       });
-
     } catch {
       setState({ status: "error" });
     }
-  }, []);
+  }, [selectBusiness]);
 
   useEffect(() => {
     load(true);
@@ -87,8 +155,10 @@ export default function ProviderStartScreen() {
     // zato ponovno nalaganje zamaknemo.
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_OUT") {
+        selectedRef.current = null;
         setSelectedBusinessId(null);
         setActiveAction(null);
+        setRegistering(false);
         setTimeout(() => load(true), 0);
       }
 
@@ -102,6 +172,10 @@ export default function ProviderStartScreen() {
 
   function openBuyer() {
     router.navigate("/");
+  }
+
+  function openProfile() {
+    router.navigate("/profile");
   }
 
   async function signOut() {
@@ -119,7 +193,12 @@ export default function ProviderStartScreen() {
 
     if (state.status === "signedOut") {
       return (
-        <ProviderSignIn onOpenBuyer={openBuyer} />
+        <EmptyState
+          title="Prijava je potrebna"
+          description="Prijavi se v profilu. Tam so pod Moja podjetja tudi tvoja podjetja."
+          actionLabel="Prijavi se"
+          onAction={openProfile}
+        />
       );
     }
 
@@ -140,30 +219,56 @@ export default function ProviderStartScreen() {
       userId,
     } = state;
 
+    if (registering) {
+      return (
+        <View style={styles.register}>
+          <Pressable
+            onPress={() => setRegistering(false)}
+            accessibilityRole="button"
+            style={styles.back}
+          >
+            <Text style={styles.backText}>‹ Nazaj</Text>
+          </Pressable>
+          <Text style={styles.title} accessibilityRole="header">
+            Ustvari podjetje
+          </Text>
+          <RegisterBusinessScreen
+            onRegistered={() => {
+              // Novo podjetje izbere uporabnik na seznamu podjetij.
+              setRegistering(false);
+              selectedRef.current = null;
+              setSelectedBusinessId(null);
+              preference.current = { businessId: null, showPicker: true };
+              load(false);
+            }}
+          />
+        </View>
+      );
+    }
+
     if (businesses.length === 0) {
       return (
         <EmptyState
           title="Še nimaš podjetja"
-          description="Tvoj račun ni član nobenega podjetja. Registracija podjetja bo na voljo v profilu, do takrat pa lahko odkrivaš ugodnosti."
-          actionLabel="Odkrij ugodnosti"
-          onAction={openBuyer}
+          description="Ustvari podjetje in objavljaj ponudbe v BigDeal. Lahko te v ekipo povabi tudi obstoječe podjetje."
+          actionLabel="Ustvari podjetje"
+          onAction={() => setRegistering(true)}
         />
       );
     }
 
-    // Pri enem podjetju izbire ne prikažemo.
     const selectedBusiness =
       businesses.find(
         business => business.id === selectedBusinessId
-      ) ??
-      (businesses.length === 1 ? businesses[0] : null);
+      ) ?? null;
 
     if (!selectedBusiness) {
       return (
         <BusinessPicker
           businesses={businesses}
-          onSelect={setSelectedBusinessId}
+          onSelect={businessId => selectBusiness(userId, businessId)}
           onOpenBuyer={openBuyer}
+          onCreateBusiness={() => setRegistering(true)}
         />
       );
     }
@@ -179,6 +284,27 @@ export default function ProviderStartScreen() {
           businessId={selectedBusiness.id}
           businessName={selectedBusiness.name}
           onBack={() => setActiveAction(null)}
+        />
+      );
+    }
+
+    // Pregled današnjih in prihodnjih prevzemov.
+    if (
+      activeAction === "todayPickups" &&
+      (selectedBusiness.permissions.canConfirmPickups ||
+        selectedBusiness.permissions.canManageReservations)
+    ) {
+      return (
+        <PickupsOverviewScreen
+          key={selectedBusiness.id}
+          businessId={selectedBusiness.id}
+          businessName={selectedBusiness.name}
+          onBack={() => setActiveAction(null)}
+          onScan={
+            selectedBusiness.permissions.canConfirmPickups
+              ? () => setActiveAction("scanQr")
+              : undefined
+          }
         />
       );
     }
@@ -202,9 +328,11 @@ export default function ProviderStartScreen() {
       <ProviderHomeScreen
         business={selectedBusiness}
         firstName={firstName}
-        canSwitchBusiness={businesses.length > 1}
+        // Tudi pri enem podjetju: na izbiri je gumb za novo podjetje.
+        canSwitchBusiness
         onSwitchBusiness={() => {
           setActiveAction(null);
+          selectedRef.current = null;
           setSelectedBusinessId(null);
         }}
         onOpenBuyer={openBuyer}
@@ -213,6 +341,15 @@ export default function ProviderStartScreen() {
           if (
             action === "scanQr" &&
             selectedBusiness.permissions.canConfirmPickups
+          ) {
+            setActiveAction(action);
+            return true;
+          }
+
+          if (
+            action === "todayPickups" &&
+            (selectedBusiness.permissions.canConfirmPickups ||
+              selectedBusiness.permissions.canManageReservations)
           ) {
             setActiveAction(action);
             return true;
@@ -265,4 +402,9 @@ const styles = StyleSheet.create({
     maxWidth: 560,
     alignSelf: "center",
   },
+
+  register: { gap: spacing.md },
+  back: { alignSelf: "flex-start", paddingVertical: spacing.xs },
+  backText: { ...typography.bodySmall, color: colors.primary, fontWeight: "600" },
+  title: { ...typography.screenTitle, color: colors.text },
 });

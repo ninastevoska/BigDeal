@@ -592,6 +592,30 @@ isOneToOne: false
 "admin_archive_offer":
 { Args: { "p_offer_id": string,"p_reason": string }; Returns: undefined
                            },
+"admin_get_businesses":
+{ Args: { "p_status"?: Database["public"]["Enums"]["business_verification_status"] }; Returns: {
+              "business_id": string,
+"city": string | null,
+"created_at": string,
+"email": string,
+"is_active": boolean,
+"legal_name": string,
+"location_name": string | null,
+"name": string,
+"owner_email": string | null,
+"owner_first_name": string | null,
+"owner_last_name": string | null,
+"phone": string | null,
+"postal_code": string | null,
+"registration_number": string,
+"rejection_reason": string | null,
+"street_address": string | null,
+"tax_number": string,
+"verification_status": Database["public"]["Enums"]["business_verification_status"],
+"verified_at": string | null,
+"website_url": string | null
+            }[]
+                           },
 "admin_reject_business":
 { Args: { "p_business_id": string,"p_reason": string }; Returns: undefined
                            },

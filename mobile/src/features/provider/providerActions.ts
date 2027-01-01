@@ -38,16 +38,14 @@ export function buildProviderActions(business: ProviderBusiness): ProviderAction
   }
 
   if (permissions.canConfirmPickups || permissions.canManageReservations) {
-    secondary.push({ key: 'todayPickups', label: 'Današnji prevzemi', icon: 'calendar-days' });
+    // Današnji in prihodnji prevzemi ter pregled rezervacij na enem zaslonu.
+    secondary.push({ key: 'todayPickups', label: 'Prevzemi', icon: 'calendar-days' });
   }
 
   if (permissions.canManageOffers) {
     secondary.push({ key: 'manageOffers', label: 'Upravljaj ponudbe', icon: 'tags' });
   }
 
-  if (permissions.canManageReservations) {
-    secondary.push({ key: 'reservations', label: 'Pregled rezervacij', icon: 'clipboard-list' });
-  }
 
   if (permissions.canViewStatistics) {
     secondary.push({ key: 'statistics', label: 'Poslovni pregled', icon: 'chart' });
