@@ -406,6 +406,23 @@ Prazen rezultat → v profilu prikažemo »Postani ponudnik«. Pooblastila upora
 
 Vrne `business_id`. Podjetje ima status `PENDING`, uporabnik postane `OWNER`. Do potrditve administratorja lahko pripravlja ponudbe, objaviti pa jih ne more. Napake: `BUSINESS_ALREADY_REGISTERED`, `INVALID_COORDINATES`, `VALIDATION_ERROR`.
 
+V aplikaciji: zavihek **Profil** → »Moja podjetja« → »+ Dodaj podjetje« (`RegisterBusinessScreen`, `businessRegistrationRepository`). Koordinate poslovalnice izpolni gumb »Uporabi mojo trenutno lokacijo« ali pa jih uporabnik vnese ročno.
+
+Zaslon **Prevzemi** v ponudnikovem delu uporablja `get_business_reservations(p_business_id, p_from = začetek današnjega dne)` in rezervacije razdeli na današnje in prihodnje (`providerReservationsRepository`, `groupPickups`).
+
+### 4.2a Administracija – potrjevanje podjetij
+
+Administrator (uporabnik v `platform_admins`, lokalno `admin@bigdeal.test`) ima v profilu vrstico **Administracija**.
+
+| Funkcija | Namen |
+|---|---|
+| `is_platform_admin()` | ali je prijavljeni uporabnik admin (za prikaz vrstice) |
+| `admin_get_businesses(p_status?)` | podjetja po stanju (`PENDING`, `VERIFIED`, `REJECTED`) z uradnimi podatki, prvo poslovalnico in lastnikom; čakajoča najprej |
+| `admin_verify_business(p_business_id)` | potrdi podjetje; lastnik dobi obvestilo |
+| `admin_reject_business(p_business_id, p_reason)` | zavrne z obveznim razlogom; lastnik dobi obvestilo |
+
+Napake: `FORBIDDEN` (ni admin), `REASON_REQUIRED`, `BUSINESS_NOT_FOUND`.
+
 ### 4.3 Urejanje podjetja in poslovalnice (samo lastnik)
 
 - `update_business(p_business_id, p_name, p_email, p_description?, p_phone?, p_website_url?, p_logo_path?)` – uradnih podatkov ni mogoče spreminjati. Urejanje zavrnjenega podjetja ga ponovno pošlje v preverjanje.
@@ -628,6 +645,7 @@ Administratorja dodamo ročno v tabelo `platform_admins`.
 | `20261213120200_create_offer_reservation_and_pickup_functions.sql` | Ponudbe, zaloga, termini, rezervacije, prevzemi, statistika, shranjene ponudbe, Storage |
 | `20261227201016_get_offer_route_destination.sql` | Pridobivanje koordinat poslovalnice javno dostopne ponudbe |
 | `20261229120000_add_profile_birth_date_and_auth_metadata.sql` | Datum rojstva, preverjanje profila, ime in priimek ob prijavi z Googlom |
+| `20270101220000_create_admin_business_review.sql` | Seznam podjetij za administracijo (`admin_get_businesses`) |
 | `20270101153747_enable_in_app_notifications.sql` | Označevanje prebranih obvestil prek RPC funkcij in vključitev obvestil v Supabase Realtime |
 ## 10. Povezana dokumentacija
 

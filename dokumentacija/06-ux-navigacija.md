@@ -95,12 +95,31 @@ BigDeal omogoča predogled poti, navigacijo v realnem času pa prepusti zunanji 
 
 #### Ponudnikov način
 
-Ponudnikov način je dostopen prek gumba Ponudnik
-v glavi kupčevega uporabniškega vmesnika.
+Prijava je skupna za vso aplikacijo. V glavi kupčevega
+vmesnika gost vidi gumb »Prijavi se«, prijavljen uporabnik
+pa svoje začetnice. Oboje odpre zavihek Profil.
 
-Neprijavljenemu uporabniku se prikaže prijavni obrazec.
-Če uporabnik sodeluje v več podjetjih, mora izbrati
-aktivno podjetje.
+Vsak račun je najprej kupec. Ponudnik postane, ko v profilu
+pod »Moja podjetja« registrira podjetje (»+ Dodaj podjetje«)
+ali sprejme povabilo v ekipo. Pod »Moja podjetja« so vsa
+podjetja uporabnika z vlogo (Lastnik ali Zaposleni); klik
+odpre ponudnikov način za izbrano podjetje.
+
+Profil je meni z vrsticami: Osebni podatki, Shranjene
+ponudbe, Moje rezervacije, Nastavitve računa (e-pošta,
+geslo, zasebnost), Obvestila in Poslovna povabila, nato
+Moja podjetja in Odjava.
+
+Izbrano podjetje si aplikacija zapomni (po uporabniku), zato
+ob naslednjem vstopu takoj odpre njegov začetni zaslon. Podjetje
+uporabnik spremeni z »Zamenjaj podjetje«. Na izbiri podjetja je
+tudi gumb »Ustvari novo podjetje«. Po ustvarjanju podjetja se
+odpre izbira podjetja.
+
+Ob registraciji lahko uporabnik izbere »Želim postati ponudnik«.
+Po potrditvi računa se mu odpre ustvarjanje podjetja; korak lahko
+preskoči in podjetje doda pozneje v profilu. Ponudnik postane šele,
+ko podjetje ustvari.
 
 Poslovni začetni zaslon prikazuje:
 
@@ -421,3 +440,16 @@ Ob implementaciji je treba določiti tudi poti za ustvarjanje profila podjetja, 
 - [Arhitektura sistema](03-arhitektura.md)
 - [Podatkovni model](04-podatkovni-model.md)
 - [Pravila razvoja](05-pravila-razvoja.md)
+
+### Prevzemi
+
+Gumb »Prevzemi« na ponudnikovem začetnem zaslonu odpre pregled
+prevzemov in rezervacij:
+
+- **Danes** (zgoraj): zavihki »Čaka«, »Prevzeto« in »Ostalo«
+  (preklicane in neprevzete rezervacije).
+- **Prihodnji prevzemi** (spodaj, ločen razdelek): rezervacije po
+  dnevih (»Jutri«, »Petek, 8. 1.« …), preklicane samo preštete.
+- Gumb »Skeniraj QR-kodo« za člane s pravico do potrjevanja prevzemov.
+
+Akcijske ponudbe nimajo rezervacij, zato se v pregledu ne pojavijo.

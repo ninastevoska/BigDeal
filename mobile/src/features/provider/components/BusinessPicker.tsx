@@ -13,14 +13,18 @@ type Props = {
   businesses: ProviderBusiness[];
   onSelect: (businessId: string) => void;
   onOpenBuyer: () => void;
+  // Gumb za ustvarjanje novega podjetja pod seznamom.
+  onCreateBusiness?: () => void;
 };
 
-export function BusinessPicker({ businesses, onSelect, onOpenBuyer }: Props) {
+export function BusinessPicker({ businesses, onSelect, onOpenBuyer, onCreateBusiness }: Props) {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Izberi podjetje</Text>
       <Text style={styles.description}>
-        Sodeluješ v več podjetjih. Izberi, v katerem želiš delati.
+        {businesses.length > 1
+          ? 'Sodeluješ v več podjetjih. Izberi, v katerem želiš delati.'
+          : 'Izberi podjetje, v katerem želiš delati. Izbiro si zapomnimo, spremeniš jo z »Zamenjaj podjetje«.'}
       </Text>
 
       <View style={styles.list}>
@@ -51,6 +55,16 @@ export function BusinessPicker({ businesses, onSelect, onOpenBuyer }: Props) {
         ))}
       </View>
 
+      {onCreateBusiness ? (
+        <Pressable
+          onPress={onCreateBusiness}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.createButton, pressed && styles.pressed]}
+        >
+          <AppIcon name="plus" size={20} color={colors.primary} />
+          <Text style={styles.createText}>Ustvari novo podjetje</Text>
+        </Pressable>
+      ) : null}
       <Pressable onPress={onOpenBuyer} style={styles.linkButton} accessibilityRole="link">
         <Text style={styles.link}>‹ Nazaj na odkrivanje ugodnosti</Text>
       </Pressable>
@@ -61,6 +75,22 @@ export function BusinessPicker({ businesses, onSelect, onOpenBuyer }: Props) {
 const styles = StyleSheet.create({
   container: {
     gap: spacing.md,
+  },
+  createButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.border,
+  },
+  createText: {
+    ...typography.bodySmall,
+    color: colors.primary,
+    fontWeight: '700',
   },
   title: {
     ...typography.screenTitle,

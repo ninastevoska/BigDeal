@@ -95,6 +95,11 @@ jest.mock('expo-image-picker', () => ({
 
 jest.mock('@/shared/hooks/useAuthSession', () => ({ useAuthSession: jest.fn() }));
 
+// Moja podjetja imajo svoje teste v profileMenu.test.tsx.
+jest.mock('@/features/profile/components/MyBusinessesSection', () => ({
+  MyBusinessesSection: () => null,
+}));
+
 // Shranjene ponudbe imajo svoje teste v savedOffers.test.tsx.
 jest.mock('@/features/profile/components/SavedOffersSection', () => ({
   SavedOffersSection: () => null,
@@ -139,6 +144,22 @@ async function renderProfile(user = makeUser()) {
   await screen.findByText('Ana Novak');
 }
 
+// Profil je meni, zato obrazce odpremo z vrstico v meniju.
+async function openPage(label: string) {
+  await userEvent.setup().press(screen.getByRole('button', { name: label }));
+  await screen.findByRole('button', { name: 'Nazaj na profil' });
+}
+
+async function renderPersonal(user = makeUser()) {
+  await renderProfile(user);
+  await openPage('Osebni podatki');
+}
+
+async function renderSettings(user = makeUser()) {
+  await renderProfile(user);
+  await openPage('Nastavitve računa');
+}
+
 describe('Zavihek Profil', () => {
   it('med preverjanjem prijave prikaže nalaganje', async () => {
     sessionHook.mockReturnValue({ user: null, loading: true });
@@ -166,7 +187,7 @@ describe('Zavihek Profil', () => {
 
 describe('Osebni podatki', () => {
   it('prikaže shranjene podatke', async () => {
-    await renderProfile();
+    await renderPersonal();
 
     expect(screen.getByLabelText('Ime')).toHaveDisplayValue('Ana');
     expect(screen.getByLabelText('Priimek')).toHaveDisplayValue('Novak');
@@ -176,7 +197,7 @@ describe('Osebni podatki', () => {
   it('shrani ime, priimek in datum rojstva', async () => {
     const user = userEvent.setup();
     profiles.updateMyProfile.mockResolvedValue({ ...profile, firstName: 'Anja', birthDate: '1999-12-01' });
-    await renderProfile();
+    await renderPersonal();
 
     await user.clear(screen.getByLabelText('Ime'));
     await user.type(screen.getByLabelText('Ime'), 'Anja');
@@ -190,14 +211,17 @@ describe('Osebni podatki', () => {
       birthDate: '1999-12-01',
     });
     expect(await screen.findByText('Osebni podatki so shranjeni.')).toBeOnTheScreen();
-    expect(screen.getByText('Anja Novak')).toBeOnTheScreen();
     expect(screen.getByLabelText('Datum rojstva')).toHaveDisplayValue('01. 12. 1999');
+
+    // Novo ime je vidno tudi v meniju profila.
+    await user.press(screen.getByRole('button', { name: 'Nazaj na profil' }));
+    expect(screen.getByText('Anja Novak')).toBeOnTheScreen();
   });
 
   it('prazen datum rojstva odstrani datum', async () => {
     const user = userEvent.setup();
     profiles.updateMyProfile.mockResolvedValue({ ...profile, birthDate: null });
-    await renderProfile();
+    await renderPersonal();
 
     await user.clear(screen.getByLabelText('Datum rojstva'));
     await user.press(screen.getByRole('button', { name: 'Shrani podatke' }));
@@ -211,7 +235,7 @@ describe('Osebni podatki', () => {
 
   it('zavrne neveljavne podatke brez klica baze', async () => {
     const user = userEvent.setup();
-    await renderProfile();
+    await renderPersonal();
 
     await user.clear(screen.getByLabelText('Ime'));
     await user.clear(screen.getByLabelText('Datum rojstva'));
@@ -226,7 +250,7 @@ describe('Osebni podatki', () => {
   it('prikaže napako iz baze', async () => {
     const user = userEvent.setup();
     profiles.updateMyProfile.mockRejectedValue({ code: 'P0001', message: 'INVALID_BIRTH_DATE' });
-    await renderProfile();
+    await renderPersonal();
 
     await user.press(screen.getByRole('button', { name: 'Shrani podatke' }));
 
@@ -243,7 +267,7 @@ describe('Profilna fotografija', () => {
     picker.launchImageLibraryAsync.mockResolvedValue({ canceled: false, assets: [asset] });
     readImage.mockResolvedValue(image);
     images.saveAvatar.mockResolvedValue({ cleanupPending: false });
-    await renderProfile();
+    await renderPersonal();
 
     expect(screen.getByText('AN')).toBeOnTheScreen();
 
@@ -261,7 +285,7 @@ describe('Profilna fotografija', () => {
   it('preklic izbire ne spremeni fotografije', async () => {
     const user = userEvent.setup();
     picker.launchImageLibraryAsync.mockResolvedValue({ canceled: true, assets: [] });
-    await renderProfile();
+    await renderPersonal();
 
     await user.press(screen.getByRole('button', { name: 'Dodaj fotografijo' }));
 
@@ -277,7 +301,7 @@ describe('Profilna fotografija', () => {
     const user = userEvent.setup();
     picker.launchImageLibraryAsync.mockResolvedValue({ canceled: false, assets: [asset] });
     readImage.mockRejectedValue(new Error(code));
-    await renderProfile();
+    await renderPersonal();
 
     await user.press(screen.getByRole('button', { name: 'Dodaj fotografijo' }));
 
@@ -287,7 +311,7 @@ describe('Profilna fotografija', () => {
   it('fotografira s kamero, ko je dostop dovoljen', async () => {
     const user = userEvent.setup();
     picker.requestCameraPermissionsAsync.mockResolvedValueOnce({ granted: false });
-    await renderProfile();
+    await renderPersonal();
 
     await user.press(screen.getByRole('button', { name: 'Fotografiraj' }));
     expect(await screen.findByText('Za fotografiranje dovoli dostop do kamere.')).toBeOnTheScreen();
@@ -305,7 +329,7 @@ describe('Profilna fotografija', () => {
 
   it('na spletu ni gumba za kamero', async () => {
     jest.replaceProperty(Platform, 'OS', 'web');
-    await renderProfile();
+    await renderPersonal();
 
     expect(screen.queryByRole('button', { name: 'Fotografiraj' })).toBeNull();
     jest.restoreAllMocks();
@@ -315,7 +339,7 @@ describe('Profilna fotografija', () => {
     const user = userEvent.setup();
     images.getAvatar.mockResolvedValue('https://storage.test/u1/a.jpg');
     images.saveAvatar.mockResolvedValueOnce({ cleanupPending: false });
-    await renderProfile();
+    await renderPersonal();
 
     expect(screen.getByLabelText('Profilna fotografija')).toBeOnTheScreen();
 
@@ -330,7 +354,7 @@ describe('Profilna fotografija', () => {
     const user = userEvent.setup();
     images.getAvatar.mockResolvedValue('https://storage.test/u1/a.jpg');
     images.saveAvatar.mockRejectedValueOnce(new Error('x')).mockResolvedValueOnce({ cleanupPending: false });
-    await renderProfile();
+    await renderPersonal();
 
     await user.press(screen.getByRole('button', { name: 'Odstrani' }));
     expect(await screen.findByText('Fotografije ni bilo mogoče odstraniti. Poskusi znova.')).toBeOnTheScreen();
@@ -346,7 +370,7 @@ describe('E-poštni naslov', () => {
     const user = userEvent.setup();
     auth.requestEmailChange.mockResolvedValue(undefined);
     auth.verifyEmailChange.mockResolvedValue(undefined);
-    await renderProfile();
+    await renderSettings();
 
     expect(screen.getByText('Trenutni naslov: kupec@bigdeal.test')).toBeOnTheScreen();
 
@@ -381,7 +405,7 @@ describe('E-poštni naslov', () => {
       .mockRejectedValueOnce({ code: 'WRONG_CURRENT_PASSWORD' })
       .mockResolvedValueOnce(undefined);
     auth.verifyEmailChange.mockRejectedValue({ code: 'otp_expired' });
-    await renderProfile();
+    await renderSettings();
 
     await user.type(screen.getByLabelText('Nov e-poštni naslov'), 'nova@primer.si');
     await user.type(screen.getByLabelText('Trenutno geslo za spremembo e-pošte'), 'napacno');
@@ -398,7 +422,7 @@ describe('E-poštni naslov', () => {
   });
 
   it('nadaljuje spremembo, ki že čaka na potrditev', async () => {
-    await renderProfile(makeUser({ new_email: 'cakam@primer.si' }));
+    await renderSettings(makeUser({ new_email: 'cakam@primer.si' }));
 
     expect(
       screen.getByText('Sprememba na cakam@primer.si čaka na potrditev s kodo iz e-pošte.')
@@ -411,7 +435,7 @@ describe('Geslo', () => {
   it('spremeni geslo po preverjanju trenutnega', async () => {
     const user = userEvent.setup();
     auth.changePassword.mockResolvedValue(undefined);
-    await renderProfile();
+    await renderSettings();
 
     await user.type(screen.getByLabelText('Trenutno geslo'), 'BigDeal123!');
     await user.type(screen.getByLabelText('Novo geslo'), 'NovoGeslo1');
@@ -425,7 +449,7 @@ describe('Geslo', () => {
 
   it('preveri gesla pred spremembo', async () => {
     const user = userEvent.setup();
-    await renderProfile();
+    await renderSettings();
 
     await user.press(screen.getByRole('button', { name: 'Spremeni geslo' }));
     expect(screen.getAllByText('Vnesi trenutno geslo.').length).toBeGreaterThan(0);
@@ -443,7 +467,7 @@ describe('Geslo', () => {
   it('napačno trenutno geslo prikaže napako', async () => {
     const user = userEvent.setup();
     auth.changePassword.mockRejectedValue({ code: 'WRONG_CURRENT_PASSWORD' });
-    await renderProfile();
+    await renderSettings();
 
     await user.type(screen.getByLabelText('Trenutno geslo'), 'napacno1');
     await user.type(screen.getByLabelText('Novo geslo'), 'NovoGeslo1');
@@ -464,6 +488,8 @@ describe('Geslo', () => {
     );
 
     expect(screen.getByText('Prijava z Google računom')).toBeOnTheScreen();
+    await openPage('Nastavitve računa');
+
     expect(screen.queryByRole('button', { name: 'Spremeni geslo' })).toBeNull();
     expect(screen.getByText(/Prijavljaš se z Google računom/)).toBeOnTheScreen();
     expect(screen.queryByLabelText('Trenutno geslo za spremembo e-pošte')).toBeNull();

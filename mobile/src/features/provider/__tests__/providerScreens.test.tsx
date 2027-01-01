@@ -17,7 +17,6 @@ import type { SupabaseMock } from "@/test-utils/supabaseMock";
 
 import { BusinessPicker } from "../components/BusinessPicker";
 import { ProviderActionCard } from "../components/ProviderActionCard";
-import { ProviderSignIn } from "../components/ProviderSignIn";
 import ProviderHomeScreen from "../screens/ProviderHome/ProviderHomeScreen";
 import ProviderStartScreen from "../screens/ProviderStart/ProviderStartScreen";
 
@@ -37,6 +36,22 @@ jest.mock("@/data/repositories/providerRepository", () => ({
 const mockRouter = { navigate: jest.fn() };
 jest.mock("expo-router", () => ({
   useRouter: () => mockRouter,
+}));
+
+// Izbrano podjetje hranimo v pomnilniku namesto v AsyncStorage.
+const mockStoredBusiness = new Map<string, string>();
+jest.mock("@/data/storage/selectedBusinessStorage", () => ({
+  selectedBusinessStorage: {
+    get: (userId: string) => Promise.resolve(mockStoredBusiness.get(userId) ?? null),
+    set: (userId: string, businessId: string) => {
+      mockStoredBusiness.set(userId, businessId);
+      return Promise.resolve();
+    },
+    clear: (userId: string) => {
+      mockStoredBusiness.delete(userId);
+      return Promise.resolve();
+    },
+  },
 }));
 
 const mockSupabase = supabase as unknown as SupabaseMock;
@@ -100,6 +115,7 @@ let authCallback: AuthCallback | undefined;
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockStoredBusiness.clear();
   authCallback = undefined;
   mockSupabase.auth.onAuthStateChange.mockImplementation(
     (callback: unknown) => {
@@ -122,7 +138,7 @@ describe("ProviderActionCard", () => {
     const onPress = jest.fn();
     await render(
       <ProviderActionCard
-        label="Današnji prevzemi"
+        label="Prevzemi"
         icon="calendar-days"
         badge={3}
         onPress={onPress}
@@ -130,7 +146,7 @@ describe("ProviderActionCard", () => {
     );
 
     await user.press(
-      screen.getByRole("button", { name: "Današnji prevzemi, 3" }),
+      screen.getByRole("button", { name: "Prevzemi, 3" }),
     );
 
     expect(screen.getByText("3")).toBeOnTheScreen();
@@ -140,14 +156,14 @@ describe("ProviderActionCard", () => {
   it("število 0 ne prikaže značke", async () => {
     await render(
       <ProviderActionCard
-        label="Današnji prevzemi"
+        label="Prevzemi"
         icon="calendar-days"
         badge={0}
         onPress={() => {}}
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Današnji prevzemi" }))
+    expect(screen.getByRole("button", { name: "Prevzemi" }))
       .toBeOnTheScreen();
     expect(screen.queryByText("0")).not.toBeOnTheScreen();
   });
@@ -184,88 +200,6 @@ describe("BusinessPicker", () => {
   });
 });
 
-describe("ProviderSignIn", () => {
-  it("brez podatkov prikaže napako in ne kliče prijave", async () => {
-    const user = userEvent.setup();
-    await render(<ProviderSignIn onOpenBuyer={() => {}} />);
-
-    await user.press(screen.getByRole("button", { name: "Prijava" }));
-
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Vnesi e-poštni naslov in geslo.",
-    );
-    expect(mockSupabase.auth.signInWithPassword).not.toHaveBeenCalled();
-  });
-
-  it("pošlje obrezan e-poštni naslov in geslo", async () => {
-    const user = userEvent.setup();
-    mockSupabase.auth.signInWithPassword.mockResolvedValue({
-      data: {},
-      error: null,
-    });
-    await render(<ProviderSignIn onOpenBuyer={() => {}} />);
-
-    await user.type(
-      screen.getByLabelText("E-poštni naslov"),
-      " sara@pekarna.si ",
-    );
-    await user.type(screen.getByLabelText("Geslo"), "geslo123");
-    await user.press(screen.getByRole("button", { name: "Prijava" }));
-
-    expect(mockSupabase.auth.signInWithPassword).toHaveBeenCalledWith({
-      email: "sara@pekarna.si",
-      password: "geslo123",
-    });
-  });
-
-  it.each([
-    ["Invalid login credentials", "Napačen e-poštni naslov ali geslo."],
-    [
-      "Email not confirmed",
-      "E-poštni naslov še ni potrjen. Preveri svojo e-pošto.",
-    ],
-    ["Something else", "Prijava ni uspela. Poskusi znova."],
-  ])(
-    "napako »%s« prikaže v slovenščini",
-    async (serverMessage, shownMessage) => {
-      const user = userEvent.setup();
-      mockSupabase.auth.signInWithPassword.mockResolvedValue({
-        data: {},
-        error: { message: serverMessage },
-      });
-      await render(<ProviderSignIn onOpenBuyer={() => {}} />);
-
-      await user.type(screen.getByLabelText("E-poštni naslov"), "a@b.si");
-      await user.type(screen.getByLabelText("Geslo"), "x");
-      await user.press(screen.getByRole("button", { name: "Prijava" }));
-
-      expect(await screen.findByRole("alert")).toHaveTextContent(shownMessage);
-    },
-  );
-
-  it("ob izpadu povezave prikaže sporočilo", async () => {
-    const user = userEvent.setup();
-    mockSupabase.auth.signInWithPassword.mockRejectedValue(
-      new Error("offline"),
-    );
-    await render(<ProviderSignIn onOpenBuyer={() => {}} />);
-
-    await user.type(screen.getByLabelText("E-poštni naslov"), "a@b.si");
-    await user.type(screen.getByLabelText("Geslo"), "x");
-    await user.press(screen.getByRole("button", { name: "Prijava" }));
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Povezava z zalednim sistemom ni uspela.",
-    );
-  });
-
-  it("v razvojnem načinu prikaže demo račune", async () => {
-    await render(<ProviderSignIn onOpenBuyer={() => {}} />);
-
-    expect(screen.getByText(/ponudnik@bigdeal\.test/)).toBeOnTheScreen();
-  });
-});
-
 describe("ProviderHomeScreen", () => {
   function renderHome(
     business: ProviderBusiness,
@@ -293,7 +227,7 @@ describe("ProviderHomeScreen", () => {
     expect(screen.getByRole("button", { name: "Skeniraj QR-kodo" }))
       .toBeOnTheScreen();
     expect(
-      await screen.findByRole("button", { name: "Današnji prevzemi, 3" }),
+      await screen.findByRole("button", { name: "Prevzemi, 3" }),
     ).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Objavi ponudbo" })).not
       .toBeOnTheScreen();
@@ -308,15 +242,14 @@ describe("ProviderHomeScreen", () => {
         "Skeniraj QR-kodo",
         "Objavi ponudbo",
         "Upravljaj ponudbe",
-        "Pregled rezervacij",
-        "Poslovni pregled",
+                "Poslovni pregled",
         "Upravljaj ekipo",
         "Podatki podjetja",
       ]
     ) {
       expect(screen.getByRole("button", { name: label })).toBeOnTheScreen();
     }
-    expect(await screen.findByRole("button", { name: "Današnji prevzemi, 3" }))
+    expect(await screen.findByRole("button", { name: "Prevzemi, 3" }))
       .toBeOnTheScreen();
   });
 
@@ -341,7 +274,7 @@ describe("ProviderHomeScreen", () => {
     await waitFor(() =>
       expect(mockRepository.getTodayPickupCount).toHaveBeenCalled()
     );
-    expect(screen.getByRole("button", { name: "Današnji prevzemi" }))
+    expect(screen.getByRole("button", { name: "Prevzemi" }))
       .toBeOnTheScreen();
   });
 
@@ -395,7 +328,8 @@ describe("ProviderHomeScreen", () => {
 });
 
 describe("ProviderStartScreen", () => {
-  it("neprijavljenemu uporabniku prikaže prijavo", async () => {
+  it("neprijavljenega uporabnika pošlje na skupno prijavo v profilu", async () => {
+    const user = userEvent.setup();
     mockSupabase.auth.getSession.mockResolvedValue({
       data: { session: null },
       error: null,
@@ -403,19 +337,43 @@ describe("ProviderStartScreen", () => {
 
     await render(<ProviderStartScreen />);
 
-    expect(await screen.findByText("Ponudnikov način")).toBeOnTheScreen();
+    expect(await screen.findByText("Prijava je potrebna")).toBeOnTheScreen();
     expect(mockRepository.getMyBusinesses).not.toHaveBeenCalled();
+
+    await user.press(screen.getByRole("button", { name: "Prijavi se" }));
+    expect(mockRouter.navigate).toHaveBeenCalledWith("/profile");
   });
 
-  it("uporabniku brez podjetja ponudi odkrivanje ugodnosti", async () => {
+  it("uporabniku brez podjetja ponudi ustvarjanje podjetja", async () => {
     const user = userEvent.setup();
     mockRepository.getMyBusinesses.mockResolvedValue([]);
 
     await render(<ProviderStartScreen />);
     expect(await screen.findByText("Še nimaš podjetja")).toBeOnTheScreen();
 
-    await user.press(screen.getByRole("button", { name: "Odkrij ugodnosti" }));
-    expect(mockRouter.navigate).toHaveBeenCalledWith("/");
+    await user.press(screen.getByRole("button", { name: "Ustvari podjetje" }));
+    expect(screen.getByText("Podatki o podjetju")).toBeOnTheScreen();
+
+    await user.press(screen.getByRole("button", { name: "‹ Nazaj" }));
+    expect(screen.getByText("Še nimaš podjetja")).toBeOnTheScreen();
+  });
+
+  it("podjetje, izbrano v profilu, odpre takoj brez izbire", async () => {
+    mockRepository.getMyBusinesses.mockResolvedValue([owner, cafe]);
+
+    await render(<ProviderStartScreen initialBusinessId={cafe.id} />);
+
+    expect(await screen.findByText("Kavarna Aroma")).toBeOnTheScreen();
+    expect(screen.getByText("Živjo, Sara!")).toBeOnTheScreen();
+    expect(screen.queryByText("Izberi podjetje")).not.toBeOnTheScreen();
+  });
+
+  it("neznano podjetje iz povezave prikaže izbiro", async () => {
+    mockRepository.getMyBusinesses.mockResolvedValue([owner, cafe]);
+
+    await render(<ProviderStartScreen initialBusinessId="ne-obstaja" />);
+
+    expect(await screen.findByText("Izberi podjetje")).toBeOnTheScreen();
   });
 
   it("pri enem podjetju takoj odpre začetni zaslon", async () => {
@@ -455,7 +413,7 @@ describe("ProviderStartScreen", () => {
     expect(await screen.findByText("Živjo, Sara!")).toBeOnTheScreen();
   });
 
-  it("odjava pokliče Supabase in ob dogodku SIGNED_OUT prikaže prijavo", async () => {
+  it("odjava pokliče Supabase in ob dogodku SIGNED_OUT pošlje na prijavo", async () => {
     jest.useFakeTimers();
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
     mockRepository.getMyBusinesses.mockResolvedValue([createBusiness()]);
@@ -475,7 +433,7 @@ describe("ProviderStartScreen", () => {
       jest.runOnlyPendingTimers();
     });
 
-    expect(await screen.findByText("Ponudnikov način")).toBeOnTheScreen();
+    expect(await screen.findByText("Prijava je potrebna")).toBeOnTheScreen();
     jest.useRealTimers();
   });
 });

@@ -14,7 +14,10 @@ import type {
   NotificationType,
 } from '@/data/repositories/notificationRepository';
 
+import { wantsBusinessSetup } from '@/data/repositories/authRepository';
 import AuthScreen from '@/features/auth/screens/Auth/AuthScreen';
+import ProviderOnboardingScreen from
+  '@/features/provider/screens/ProviderOnboarding/ProviderOnboardingScreen';
 
 import PromotionDetailsScreen from
   '@/features/offers/screens/PromotionDetails/PromotionDetailsScreen';
@@ -94,6 +97,10 @@ export default function ProfileTabScreen() {
 
   const [notificationReservation, setNotificationReservation] =
     useState<OpenReservation | null>(null);
+
+  // Korak »Ustvari svoje podjetje« po registraciji prikažemo enkrat.
+  const [onboardingClosedFor, setOnboardingClosedFor] =
+    useState<string | null>(null);
 
   const router = useRouter();
 
@@ -188,6 +195,25 @@ export default function ProfileTabScreen() {
     return (
       <AuthScreen
         onResetFlowChange={setResetInProgress}
+      />
+    );
+  }
+
+
+  if (
+    wantsBusinessSetup(user) &&
+    onboardingClosedFor !== user.id
+  ) {
+    return (
+      <ProviderOnboardingScreen
+        onSkip={() => setOnboardingClosedFor(user.id)}
+        onCreated={() => {
+          setOnboardingClosedFor(user.id);
+          router.navigate({
+            pathname: '/provider',
+            params: { picker: '1' },
+          });
+        }}
       />
     );
   }
@@ -291,6 +317,19 @@ export default function ProfileTabScreen() {
       onOpenInvitations={() => openInvitations()}
       onOpenNotifications={() =>
         setNotificationsUserId(user.id)
+      }
+      onOpenReservations={() => router.navigate('/reservations')}
+      onOpenBusiness={businessId =>
+        router.navigate({
+          pathname: '/provider',
+          params: { businessId },
+        })
+      }
+      onBusinessRegistered={() =>
+        router.navigate({
+          pathname: '/provider',
+          params: { picker: '1' },
+        })
       }
     />
   );
