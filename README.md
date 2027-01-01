@@ -24,6 +24,10 @@ Prototip uporablja demonstracijske podatke in predstavlja osnovo za nadaljnji ra
 - Shranjevanje ponudb in sledenje ponudnikom.
 - Rezervacija izdelkov z izbiro količine in termina osebnega prevzema.
 - Potrditev rezervacije s prikazom QR-kode.
+- Pregled aktivnih in preteklih rezervacij s pripadajočimi statusi.
+- Ponovni prikaz QR-kode in prevzemne kode aktivne rezervacije.
+- Preklic rezervacije pred začetkom termina prevzema.
+- Dostop do lokacije prevzema in ponovni ogled ponudbe iz zgodovine rezervacij.
 - Interaktivni zemljevid poslovalnic z geolokacijo, iskanjem po območju, filtriranjem in pregledom ponudb.
 - Predogled poti do poslovalnice za pešce in voznike, prikaz razdalje in predvidenega časa potovanja ter zagon navigacije v Google Maps.
 
@@ -46,10 +50,10 @@ in poslovno logiko.
 
 ### Nadaljnji razvoj
 
-V nadaljnjih fazah so predvideni profil uporabnika,
-pregled in upravljanje rezervacij, objavljanje in urejanje
-ponudb, skeniranje QR-kod ob prevzemu, obvestila ter
-namenski zasloni za upravljanje podjetja, ekipe in statistike.
+V nadaljnjih fazah so predvideni objavljanje in urejanje
+ponudb, upravljanje rezervacij na strani ponudnika,
+skeniranje QR-kod ob prevzemu, obvestila ter namenski
+zasloni za upravljanje podjetja, ekipe in statistike.
 
 ## Tehnologije
 
