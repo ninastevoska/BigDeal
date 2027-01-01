@@ -1026,7 +1026,6 @@ Predvideni so trije osnovni kanali:
 - E-poštna obvestila.
 
 Uporabnik lahko določa vrste obvestil in želene kanale obveščanja.
-
 ### 17.2 Operativna obvestila za kupce
 
 Predvidena obvestila vključujejo:
@@ -1081,14 +1080,30 @@ Poslovna obvestila se posredujejo samo ustrezno pooblaščenim osebam.
 
 ### 17.6 Center za obvestila
 
-Uporabnik ima dostop do centra za obvestila znotraj aplikacije.
+**Stanje: implementirano.**
+
+Uporabnik ima dostop do skupnega centra obvestil
+znotraj osebnega profila.
 
 Center omogoča:
 
 - Pregled prejetih obvestil.
 - Ločevanje prebranih in neprebranih obvestil.
-- Označevanje obvestil kot prebranih.
-- Odpiranje povezane ponudbe, rezervacije ali poslovne funkcionalnosti.
+- Označevanje posameznih in vseh obvestil kot prebranih.
+- Prikaz števila neprebranih obvestil.
+- Samodejno osveževanje prek Supabase Realtime.
+- Postopno nalaganje starejših obvestil.
+- Neposredno odpiranje poslovnih povabil in kupčevih rezervacij.
+- Prikaz podrobnosti drugih vrst obvestil.
+
+Vsak uporabnik lahko dostopa samo do svojih obvestil.
+
+Podatki o prebranosti obvestil se hranijo v podatkovni
+bazi in niso vezani samo na trenutno napravo.
+
+Neposredno odpiranje drugih povezanih poslovnih
+funkcionalnosti in ponudb se bo dopolnjevalo ob
+implementaciji pripadajočih zaslonov.
 
 ### 17.7 Obveščanje na več napravah
 

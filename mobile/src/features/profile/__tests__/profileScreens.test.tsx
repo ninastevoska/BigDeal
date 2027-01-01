@@ -13,6 +13,19 @@ import { readImageFile } from '@/shared/utils/imageFile';
 import ProfileScreen from '../screens/Profile/ProfileScreen';
 import ProfileTabScreen from '../screens/ProfileTab/ProfileTabScreen';
 
+// Sistem obvestil je v testih profila nadomeščen z mockom.
+jest.mock('@/features/notifications/NotificationProvider', () => ({
+  NotificationProvider: ({ children }: { children: React.ReactNode }) => (
+    <>{children}</>
+  ),
+
+  useNotifications: () => ({
+    unreadCount: 0,
+    revision: 0,
+    refresh: jest.fn(),
+  }),
+}));
+
 jest.mock('@/data/supabase/client', () => ({
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   supabase: require('@/test-utils/supabaseMock').createSupabaseMock(),

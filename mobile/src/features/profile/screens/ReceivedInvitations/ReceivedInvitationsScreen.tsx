@@ -20,7 +20,6 @@ import {
 } from '@/data/repositories/providerTeamRepository';
 
 import { TeamPermissionsSummary } from '@/features/provider/components/TeamPermissions';
-
 import { AppIcon } from '@/shared/components/AppIcon';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { FormMessage } from '@/shared/components/FormMessage';
@@ -37,6 +36,7 @@ import { typography } from '@/theme/typography';
 type Props = {
   onBack: () => void;
   onOpenBusinesses: () => void;
+  initialInvitationId?: string | null;
 };
 
 type ScreenState =
@@ -68,6 +68,7 @@ function formatDate(value: string): string {
 export default function ReceivedInvitationsScreen({
   onBack,
   onOpenBusinesses,
+  initialInvitationId = null,
 }: Props) {
   const [state, setState] = useState<ScreenState>({
     status: 'loading',
@@ -76,7 +77,7 @@ export default function ReceivedInvitationsScreen({
   const [reloadKey, setReloadKey] = useState(0);
 
   const [selectedId, setSelectedId] =
-    useState<string | null>(null);
+    useState<string | null>(initialInvitationId);
 
   const [operation, setOperation] =
     useState<Operation>(null);
@@ -100,6 +101,17 @@ export default function ReceivedInvitationsScreen({
           status: 'ready',
           invitations,
         });
+
+        // Izbrano povabilo mora biti med povabili,
+        // do katerih ima uporabnik dostop.
+        setSelectedId(previous =>
+          previous !== null &&
+          invitations.some(
+            invitation => invitation.id === previous
+          )
+            ? previous
+            : null
+        );
       })
       .catch(loadError => {
         if (!active) return;
@@ -129,7 +141,12 @@ export default function ReceivedInvitationsScreen({
   }
 
   function reload() {
-    backToList();
+    // Ob napaki ohranimo izbrano povabilo,
+    // da ga lahko ob ponovnem poskusu odpremo.
+    if (state.status !== 'error') {
+      backToList();
+    }
+
     setState({ status: 'loading' });
     setReloadKey(value => value + 1);
   }
@@ -137,7 +154,7 @@ export default function ReceivedInvitationsScreen({
   function handleBack() {
     if (operation) return;
 
-    if (selectedId) {
+    if (selectedId && state.status === 'ready') {
       backToList();
     } else {
       onBack();

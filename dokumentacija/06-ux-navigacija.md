@@ -243,6 +243,36 @@ podrobnosti in pripadajočo ponudbo, če je še dostopna.
 Po uspešni rezervaciji lahko uporabnik neposredno odpre
 zavihek Rezervacije.
 
+### 3.4 Center obvestil
+
+**Profil → Obvestila → Podrobnosti povezane vsebine**
+
+Vsi prijavljeni uporabniki imajo dostop do skupnega centra
+obvestil prek osebnega profila.
+
+Center obvestil omogoča:
+
+- Kronološki pregled obvestil od najnovejšega do najstarejšega.
+- Vizualno razlikovanje prebranih in neprebranih obvestil.
+- Označevanje posameznega obvestila kot prebranega.
+- Označevanje vseh obvestil kot prebranih.
+- Ročno osveževanje in postopno nalaganje starejših obvestil.
+
+Število neprebranih obvestil je prikazano v osebnem profilu
+in ob ikoni zavihka Profil v spodnji navigaciji.
+Če uporabnik nima neprebranih obvestil, števec ni prikazan.
+
+Ob kliku na obvestilo se obvestilo označi kot prebrano.
+Pri poslovnih povabilih in kupčevih rezervacijah se odpre
+ustrezen zaslon s podrobnostmi. Za druge vrste obvestil
+se prikažejo podrobnosti samega obvestila.
+
+Nova obvestila in spremembe njihovega stanja se prek
+Supabase Realtime prikažejo brez ročnega osveževanja.
+
+Potisna obvestila in neposreden dostop do centra obvestil
+iz ponudnikovega načina še niso implementirani.
+
 ## 4. Prehod v ponudnikov način
 
 Možnost je dostopna v **Profilu** kupčevega načina, ne v glavnem seznamu ponudb.
@@ -338,8 +368,9 @@ Profilne fotografije ostanejo v zasebni shrambi. Dostop je omejen
 glede na aktivno članstvo, veljavna povabila in uporabnikovo
 nastavitev zasebnosti.
 
-Splošni sistem obvestil in potisna obvestila bodo predmet
-ločene razvojne naloge.
+Prejeta poslovna povabila so vključena v skupni center
+obvestil in omogočajo neposreden dostop do podrobnosti
+posameznega povabila.
 
 ## 6. Pravila uporabniškega vmesnika
 
