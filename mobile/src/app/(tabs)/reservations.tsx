@@ -1,5 +1,5 @@
-import ComingSoonScreen from '@/shared/components/ComingSoonScreen';
+import ReservationsTabScreen from '@/features/reservations/screens/ReservationsTab/ReservationsTabScreen';
 
 export default function ReservationsTab() {
-  return <ComingSoonScreen title="Rezervacije" />;
+  return <ReservationsTabScreen />;
 }

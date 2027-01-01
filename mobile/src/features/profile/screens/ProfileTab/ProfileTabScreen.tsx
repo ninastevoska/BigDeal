@@ -1,17 +1,18 @@
-import { useState } from 'react';
+import { useState } from "react";
+import { useRouter } from "expo-router";
 
-import type { OfferDetails } from '@/data/repositories/publicCatalogRepository';
-import type { BuyerReservation } from '@/data/repositories/buyerReservationRepository';
-import AuthScreen from '@/features/auth/screens/Auth/AuthScreen';
-import PromotionDetailsScreen from '@/features/offers/screens/PromotionDetails/PromotionDetailsScreen';
-import ReservableDetailsScreen from '@/features/offers/screens/ReservableDetails/ReservableDetailsScreen';
-import ProfileScreen from '@/features/profile/screens/Profile/ProfileScreen';
-import ReservationScreen from '@/features/reservations/screens/Reservation/ReservationScreen';
-import ReservationConfirmationScreen from '@/features/reservations/screens/ReservationConfirmation/ReservationConfirmationScreen';
-import { LoadingState } from '@/shared/components/LoadingState';
-import { useAuthSession } from '@/shared/hooks/useAuthSession';
+import type { OfferDetails } from "@/data/repositories/publicCatalogRepository";
+import type { BuyerReservation } from "@/data/repositories/buyerReservationRepository";
+import AuthScreen from "@/features/auth/screens/Auth/AuthScreen";
+import PromotionDetailsScreen from "@/features/offers/screens/PromotionDetails/PromotionDetailsScreen";
+import ReservableDetailsScreen from "@/features/offers/screens/ReservableDetails/ReservableDetailsScreen";
+import ProfileScreen from "@/features/profile/screens/Profile/ProfileScreen";
+import ReservationScreen from "@/features/reservations/screens/Reservation/ReservationScreen";
+import ReservationConfirmationScreen from "@/features/reservations/screens/ReservationConfirmation/ReservationConfirmationScreen";
+import { LoadingState } from "@/shared/components/LoadingState";
+import { useAuthSession } from "@/shared/hooks/useAuthSession";
 
-type OpenOffer = { id: string; type: 'PROMOTION' | 'RESERVABLE' };
+type OpenOffer = { id: string; type: "PROMOTION" | "RESERVABLE" };
 
 // Zavihek Profil: gost vidi prijavo in registracijo, prijavljen
 // uporabnik pa svoj profil. Shranjeno ponudbo odpremo kar tu, enako
@@ -22,11 +23,17 @@ export default function ProfileTabScreen() {
   // nastaviti novo geslo, zato obrazec pustimo odprt.
   const [resetInProgress, setResetInProgress] = useState(false);
   const [selectedOffer, setSelectedOffer] = useState<OpenOffer | null>(null);
-  const [reservationOfferId, setReservationOfferId] = useState<string | null>(null);
-  const [confirmed, setConfirmed] = useState<{
-    reservation: BuyerReservation;
-    offer: OfferDetails;
-  } | null>(null);
+  const [reservationOfferId, setReservationOfferId] = useState<string | null>(
+    null,
+  );
+  const [confirmed, setConfirmed] = useState<
+    {
+      reservation: BuyerReservation;
+      offer: OfferDetails;
+    } | null
+  >(null);
+
+  const router = useRouter();
 
   function backToProfile() {
     setConfirmed(null);
@@ -34,7 +41,9 @@ export default function ProfileTabScreen() {
     setSelectedOffer(null);
   }
 
-  if (loading) return <LoadingState message="Preverjanje prijave ..." fullScreen />;
+  if (loading) {
+    return <LoadingState message="Preverjanje prijave ..." fullScreen />;
+  }
 
   if (!user || resetInProgress) {
     return <AuthScreen onResetFlowChange={setResetInProgress} />;
@@ -46,6 +55,10 @@ export default function ProfileTabScreen() {
         reservation={confirmed.reservation}
         offer={confirmed.offer}
         onBackToOffers={backToProfile}
+        onOpenReservations={() => {
+          backToProfile();
+          router.navigate("/reservations");
+        }}
       />
     );
   }
@@ -60,7 +73,7 @@ export default function ProfileTabScreen() {
     );
   }
 
-  if (selectedOffer?.type === 'RESERVABLE') {
+  if (selectedOffer?.type === "RESERVABLE") {
     return (
       <ReservableDetailsScreen
         offerId={selectedOffer.id}
@@ -70,10 +83,17 @@ export default function ProfileTabScreen() {
     );
   }
 
-  if (selectedOffer?.type === 'PROMOTION') {
-    return <PromotionDetailsScreen offerId={selectedOffer.id} onBack={backToProfile} />;
+  if (selectedOffer?.type === "PROMOTION") {
+    return (
+      <PromotionDetailsScreen
+        offerId={selectedOffer.id}
+        onBack={backToProfile}
+      />
+    );
   }
 
   // Ključ poskrbi, da se ob menjavi uporabnika profil naloži na novo.
-  return <ProfileScreen key={user.id} user={user} onOpenOffer={setSelectedOffer} />;
+  return (
+    <ProfileScreen key={user.id} user={user} onOpenOffer={setSelectedOffer} />
+  );
 }

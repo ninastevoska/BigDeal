@@ -1,85 +1,75 @@
-import {
-    useCallback,
-    useEffect,
-    useState,
-} from 'react';
+import { useCallback, useEffect, useState } from "react";
 
 import {
     ScrollView,
     StyleSheet,
     Text,
-    View,
     useWindowDimensions,
-} from 'react-native';
+    View,
+} from "react-native";
 
 import {
-    publicCatalogRepository,
     type BuyerCategory,
     type OfferDetails,
-} from '@/data/repositories/publicCatalogRepository';
+    publicCatalogRepository,
+} from "@/data/repositories/publicCatalogRepository";
 
 import type {
     MapCoordinates,
     MapLocation,
     MapOffer,
-} from '@/data/repositories/buyerMapRepository';
+} from "@/data/repositories/buyerMapRepository";
 
 import type {
     BuyerReservation,
-} from '@/data/repositories/buyerReservationRepository';
+} from "@/data/repositories/buyerReservationRepository";
 
-import ReservableDetailsScreen from '@/features/offers/screens/ReservableDetails/ReservableDetailsScreen';
-import PromotionDetailsScreen from '@/features/offers/screens/PromotionDetails/PromotionDetailsScreen';
+import ReservableDetailsScreen from "@/features/offers/screens/ReservableDetails/ReservableDetailsScreen";
+import PromotionDetailsScreen from "@/features/offers/screens/PromotionDetails/PromotionDetailsScreen";
 
-import ReservationScreen from '@/features/reservations/screens/Reservation/ReservationScreen';
-import ReservationConfirmationScreen from '@/features/reservations/screens/ReservationConfirmation/ReservationConfirmationScreen';
+import ReservationScreen from "@/features/reservations/screens/Reservation/ReservationScreen";
+import ReservationConfirmationScreen from "@/features/reservations/screens/ReservationConfirmation/ReservationConfirmationScreen";
 
-import { AppIcon } from '@/shared/components/AppIcon';
-import { IconButton } from '@/shared/components/IconButton';
-import { EmptyState } from '@/shared/components/EmptyState';
-import { LoadingState } from '@/shared/components/LoadingState';
-import { SecondaryButton } from '@/shared/components/SecondaryButton';
+import { AppIcon } from "@/shared/components/AppIcon";
+import { IconButton } from "@/shared/components/IconButton";
+import { EmptyState } from "@/shared/components/EmptyState";
+import { LoadingState } from "@/shared/components/LoadingState";
+import { SecondaryButton } from "@/shared/components/SecondaryButton";
 
-import { useUserLocation } from '@/shared/hooks/useUserLocation';
+import { useUserLocation } from "@/shared/hooks/useUserLocation";
 
-import { colors } from '@/theme/colors';
-import { spacing } from '@/theme/spacing';
-import { radius } from '@/theme/radius';
-import { typography } from '@/theme/typography';
+import { colors } from "@/theme/colors";
+import { spacing } from "@/theme/spacing";
+import { radius } from "@/theme/radius";
+import { typography } from "@/theme/typography";
 
-import MapView from '../../components/MapView';
-import MapFilters from '../../components/MapFilters';
+import MapView from "../../components/MapView";
+import MapFilters from "../../components/MapFilters";
 
-import MapLocationCard, {
-    MapOfferRow,
-} from '../../components/MapLocationCard';
+import MapLocationCard, { MapOfferRow } from "../../components/MapLocationCard";
 
-import { useMapLocations } from '../../hooks/useMapLocations';
+import { useMapLocations } from "../../hooks/useMapLocations";
 
-import type {
-    MapArea,
-    MapDisplayMode,
-    MapFilterValues,
-} from '../../mapTypes';
+import type { MapArea, MapDisplayMode, MapFilterValues } from "../../mapTypes";
 
 import {
-    DEFAULT_MAP_AREA,
-    DEFAULT_MAP_FILTERS,
     buildMapQuery,
     coordinatesEqual,
-} from '../../mapUtils';
+    DEFAULT_MAP_AREA,
+    DEFAULT_MAP_FILTERS,
+} from "../../mapUtils";
 
 import MapControls, {
-    MapOverlayControls,
     MapLegend,
-} from '../../components/MapControls';
+    MapOverlayControls,
+} from "../../components/MapControls";
 
 import {
     BottomSheet,
     type BottomSheetPosition,
-} from '@/shared/components/BottomSheet';
+} from "@/shared/components/BottomSheet";
 
-import { useRouter } from 'expo-router';
+import { useRouter } from "expo-router";
 
 type ConfirmedReservation = {
     reservation: BuyerReservation;
@@ -92,54 +82,53 @@ export default function MapScreen() {
 
     const isWide = width >= 900;
 
-    const [sheetPosition, setSheetPosition] =
-        useState<BottomSheetPosition>('preview');
-
-    const [mapLayoutHeight, setMapLayoutHeight] =
-        useState(0);
-
-    const [center, setCenter] = useState<MapCoordinates>(
-        DEFAULT_MAP_AREA.center
+    const [sheetPosition, setSheetPosition] = useState<BottomSheetPosition>(
+        "preview",
     );
 
-    const [pendingCenter, setPendingCenter] =
-        useState<MapCoordinates | null>(null);
+    const [mapLayoutHeight, setMapLayoutHeight] = useState(0);
 
-    const [areaLabel, setAreaLabel] =
-        useState(DEFAULT_MAP_AREA.name);
+    const [center, setCenter] = useState<MapCoordinates>(
+        DEFAULT_MAP_AREA.center,
+    );
 
-    const [selectedAreaId, setSelectedAreaId] =
-        useState<string | null>(DEFAULT_MAP_AREA.id);
+    const [pendingCenter, setPendingCenter] = useState<MapCoordinates | null>(
+        null,
+    );
 
-    const [filters, setFilters] =
-        useState<MapFilterValues>(DEFAULT_MAP_FILTERS);
+    const [areaLabel, setAreaLabel] = useState(DEFAULT_MAP_AREA.name);
 
-    const [displayMode, setDisplayMode] =
-        useState<MapDisplayMode>('map');
+    const [selectedAreaId, setSelectedAreaId] = useState<string | null>(
+        DEFAULT_MAP_AREA.id,
+    );
 
-    const [categories, setCategories] =
-        useState<BuyerCategory[]>([]);
+    const [filters, setFilters] = useState<MapFilterValues>(
+        DEFAULT_MAP_FILTERS,
+    );
 
-    const [categoriesError, setCategoriesError] =
-        useState(false);
+    const [displayMode, setDisplayMode] = useState<MapDisplayMode>("map");
 
-    const [categoriesVersion, setCategoriesVersion] =
-        useState(0);
+    const [categories, setCategories] = useState<BuyerCategory[]>([]);
 
-    const [selectedLocation, setSelectedLocation] =
-        useState<MapLocation | null>(null);
+    const [categoriesError, setCategoriesError] = useState(false);
 
-    const [selectedOffer, setSelectedOffer] =
-        useState<MapOffer | null>(null);
+    const [categoriesVersion, setCategoriesVersion] = useState(0);
 
-    const [reservationOfferId, setReservationOfferId] =
-        useState<string | null>(null);
+    const [selectedLocation, setSelectedLocation] = useState<
+        MapLocation | null
+    >(null);
 
-    const [confirmedReservation, setConfirmedReservation] =
-        useState<ConfirmedReservation | null>(null);
+    const [selectedOffer, setSelectedOffer] = useState<MapOffer | null>(null);
 
-    const [directionsError, setDirectionsError] =
-        useState('');
+    const [reservationOfferId, setReservationOfferId] = useState<string | null>(
+        null,
+    );
+
+    const [confirmedReservation, setConfirmedReservation] = useState<
+        ConfirmedReservation | null
+    >(null);
+
+    const [directionsError, setDirectionsError] = useState("");
 
     const {
         location: userLocation,
@@ -162,14 +151,14 @@ export default function MapScreen() {
     } = useMapLocations(
         query,
         selectedLocation,
-        displayMode
+        displayMode,
     );
 
     useEffect(() => {
         let cancelled = false;
 
         publicCatalogRepository.getCategories()
-            .then(data => {
+            .then((data) => {
                 if (!cancelled) {
                     setCategories(data);
                     setCategoriesError(false);
@@ -188,33 +177,31 @@ export default function MapScreen() {
 
     const clearSelection = useCallback(() => {
         setSelectedLocation(null);
-        setDirectionsError('');
+        setDirectionsError("");
     }, []);
 
     const handleSelectLocation = useCallback(
         (location: MapLocation) => {
             setSelectedLocation(location);
-            setSheetPosition('preview');
-            setDirectionsError('');
+            setSheetPosition("preview");
+            setDirectionsError("");
         },
-        []
+        [],
     );
 
     const handleCenterChange = useCallback(
         (nextCenter: MapCoordinates) => {
             setPendingCenter(
-                coordinatesEqual(center, nextCenter)
-                    ? null
-                    : nextCenter
+                coordinatesEqual(center, nextCenter) ? null : nextCenter,
             );
         },
-        [center]
+        [center],
     );
 
     function changeArea(
         coordinates: MapCoordinates,
         label: string,
-        areaId: string | null
+        areaId: string | null,
     ) {
         setCenter(coordinates);
         setAreaLabel(label);
@@ -233,8 +220,8 @@ export default function MapScreen() {
         const coordinates = await requestLocation();
 
         if (coordinates) {
-            changeArea(coordinates, 'Moja lokacija', null);
-            setDisplayMode('map');
+            changeArea(coordinates, "Moja lokacija", null);
+            setDisplayMode("map");
         }
     }
 
@@ -243,31 +230,31 @@ export default function MapScreen() {
 
         changeArea(
             pendingCenter,
-            'Izbrano območje',
-            null
+            "Izbrano območje",
+            null,
         );
     }
 
     function handleFiltersChange(
-        nextFilters: MapFilterValues
+        nextFilters: MapFilterValues,
     ) {
         setFilters(nextFilters);
         clearSelection();
     }
 
     function handleDisplayModeChange(
-        mode: MapDisplayMode
+        mode: MapDisplayMode,
     ) {
         setDisplayMode(mode);
         clearSelection();
     }
 
     function handleDirections(location: MapLocation) {
-        setDirectionsError('');
+        setDirectionsError("");
 
         try {
             router.push({
-                pathname: '/route',
+                pathname: "/route",
                 params: {
                     latitude: String(location.latitude),
                     longitude: String(location.longitude),
@@ -278,14 +265,14 @@ export default function MapScreen() {
             });
         } catch {
             setDirectionsError(
-                'Prikaza poti ni bilo mogoče odpreti.'
+                "Prikaza poti ni bilo mogoče odpreti.",
             );
         }
     }
 
     function handleReservationSuccess(
         reservation: BuyerReservation,
-        offer: OfferDetails
+        offer: OfferDetails,
     ) {
         setConfirmedReservation({
             reservation,
@@ -304,20 +291,18 @@ export default function MapScreen() {
         refresh();
     }
 
-    const fixedMapLayout =
-        !isWide && displayMode === 'map';
+    const fixedMapLayout = !isWide && displayMode === "map";
 
     const mapHeight = Math.max(
         420,
-        Math.min(650, height - 220)
+        Math.min(650, height - 220),
     );
 
-    const availableMapHeight =
-        mapLayoutHeight || Math.max(220, height - 300);
+    const availableMapHeight = mapLayoutHeight || Math.max(220, height - 300);
 
     const expandedHeight = Math.max(
         0,
-        availableMapHeight - 96
+        availableMapHeight - 96,
     );
 
     const collapsedHeight = Math.min(116, expandedHeight);
@@ -326,8 +311,8 @@ export default function MapScreen() {
         expandedHeight,
         Math.max(
             collapsedHeight,
-            Math.round(expandedHeight * 0.68)
-        )
+            Math.round(expandedHeight * 0.68),
+        ),
     );
 
     const sheetHeights = {
@@ -343,6 +328,10 @@ export default function MapScreen() {
                 reservation={confirmedReservation.reservation}
                 offer={confirmedReservation.offer}
                 onBackToOffers={returnToMap}
+                onOpenReservations={() => {
+                    returnToMap();
+                    router.navigate("/reservations");
+                }}
             />
         );
     }
@@ -357,7 +346,7 @@ export default function MapScreen() {
         );
     }
 
-    if (selectedOffer?.type === 'RESERVABLE') {
+    if (selectedOffer?.type === "RESERVABLE") {
         return (
             <ReservableDetailsScreen
                 offerId={selectedOffer.id}
@@ -367,7 +356,7 @@ export default function MapScreen() {
         );
     }
 
-    if (selectedOffer?.type === 'PROMOTION') {
+    if (selectedOffer?.type === "PROMOTION") {
         return (
             <PromotionDetailsScreen
                 offerId={selectedOffer.id}
@@ -376,26 +365,28 @@ export default function MapScreen() {
         );
     }
 
-    const locationCard = selectedLocation ? (
-        <MapLocationCard
-            location={selectedLocation}
-            offers={offers}
-            loading={loadingOffers}
-            error={offersError}
-            sheetPosition={isWide ? undefined : sheetPosition}
-            onClose={clearSelection}
-            onRetry={refresh}
-            onOfferPress={setSelectedOffer}
-            onShowAll={() => {
-                if (isWide) {
-                    setDisplayMode('list');
-                } else {
-                    setSheetPosition('expanded');
-                }
-            }}
-            onDirections={() => handleDirections(selectedLocation)}
-        />
-    ) : null;
+    const locationCard = selectedLocation
+        ? (
+            <MapLocationCard
+                location={selectedLocation}
+                offers={offers}
+                loading={loadingOffers}
+                error={offersError}
+                sheetPosition={isWide ? undefined : sheetPosition}
+                onClose={clearSelection}
+                onRetry={refresh}
+                onOfferPress={setSelectedOffer}
+                onShowAll={() => {
+                    if (isWide) {
+                        setDisplayMode("list");
+                    } else {
+                        setSheetPosition("expanded");
+                    }
+                }}
+                onDirections={() => handleDirections(selectedLocation)}
+            />
+        )
+        : null;
 
     const screenContent = (
         <View
@@ -432,8 +423,7 @@ export default function MapScreen() {
                         title="Poskusi ponovno"
                         size="compact"
                         onPress={() =>
-                            setCategoriesVersion(version => version + 1)
-                        }
+                            setCategoriesVersion((version) => version + 1)}
                     />
                 </View>
             )}
@@ -459,7 +449,7 @@ export default function MapScreen() {
                 </View>
             )}
 
-            {directionsError !== '' && (
+            {directionsError !== "" && (
                 <View style={styles.messageCard}>
                     <Text style={styles.errorText}>
                         {directionsError}
@@ -467,142 +457,152 @@ export default function MapScreen() {
                 </View>
             )}
 
-            {displayMode === 'map' ? (
-                <>
-                    <View
-                        style={[
-                            styles.mapLayout,
-                            isWide
-                                ? styles.wideMapLayout
-                                : styles.mobileMapLayout,
-                        ]}
-                        onLayout={isWide
-                            ? undefined
-                            : event => {
-                                setMapLayoutHeight(
-                                    event.nativeEvent.layout.height
-                                );
-                            }}
-                    >
+            {displayMode === "map"
+                ? (
+                    <>
                         <View
                             style={[
-                                styles.mapContainer,
+                                styles.mapLayout,
                                 isWide
-                                    ? { height: mapHeight }
-                                    : styles.mobileMapContainer,
+                                    ? styles.wideMapLayout
+                                    : styles.mobileMapLayout,
                             ]}
+                            onLayout={isWide ? undefined : (event) => {
+                                setMapLayoutHeight(
+                                    event.nativeEvent.layout.height,
+                                );
+                            }}
                         >
-                            <MapView
-                                center={center}
-                                radiusMeters={filters.radiusMeters}
-                                locations={locations}
-                                selectedLocationId={
-                                    selectedLocation?.id ?? null
-                                }
-                                userLocation={userLocation}
-                                onSelectLocation={handleSelectLocation}
-                                onCenterChange={handleCenterChange}
-                                onClearSelection={clearSelection}
-                            />
-
-                            {(isWide || !selectedLocation) && (
-                                <MapOverlayControls
-                                    locationCount={locations.length}
+                            <View
+                                style={[
+                                    styles.mapContainer,
+                                    isWide
+                                        ? { height: mapHeight }
+                                        : styles.mobileMapContainer,
+                                ]}
+                            >
+                                <MapView
+                                    center={center}
                                     radiusMeters={filters.radiusMeters}
-                                    loadingLocations={loadingLocations}
-                                    locationLoading={locationLoading}
-                                    hasPendingCenter={pendingCenter !== null}
-                                    onLocate={handleLocate}
-                                    onSearchArea={handleSearchArea}
+                                    locations={locations}
+                                    selectedLocationId={selectedLocation?.id ??
+                                        null}
+                                    userLocation={userLocation}
+                                    onSelectLocation={handleSelectLocation}
+                                    onCenterChange={handleCenterChange}
+                                    onClearSelection={clearSelection}
+                                />
+
+                                {(isWide || !selectedLocation) && (
+                                    <MapOverlayControls
+                                        locationCount={locations.length}
+                                        radiusMeters={filters.radiusMeters}
+                                        loadingLocations={loadingLocations}
+                                        locationLoading={locationLoading}
+                                        hasPendingCenter={pendingCenter !==
+                                            null}
+                                        onLocate={handleLocate}
+                                        onSearchArea={handleSearchArea}
+                                    />
+                                )}
+                            </View>
+
+                            {selectedLocation && (
+                                isWide
+                                    ? (
+                                        <View style={styles.wideLocationPanel}>
+                                            {locationCard}
+                                        </View>
+                                    )
+                                    : (
+                                        <View style={styles.sheetOverlay}>
+                                            <BottomSheet
+                                                position={sheetPosition}
+                                                heights={sheetHeights}
+                                                onPositionChange={setSheetPosition}
+                                            >
+                                                {locationCard}
+                                            </BottomSheet>
+                                        </View>
+                                    )
+                            )}
+                        </View>
+                        <MapLegend />
+                        {locationsError
+                            ? (
+                                <EmptyState
+                                    title="Napaka pri nalaganju"
+                                    description="Poslovalnic ni bilo mogoče pridobiti."
+                                    actionLabel="Poskusi ponovno"
+                                    onAction={refresh}
+                                />
+                            )
+                            : !loadingLocations &&
+                                    locations.length === 0
+                            ? (
+                                <EmptyState
+                                    title="Ni ponudb na tem območju"
+                                    description="Spremeni filtre, območje ali iskalni radij."
+                                />
+                            )
+                            : null}
+                    </>
+                )
+                : (
+                    <View style={styles.list}>
+                        <View style={styles.listHeader}>
+                            <View style={styles.listHeading}>
+                                <Text style={styles.sectionTitle}>
+                                    {selectedLocation?.businessName ??
+                                        "Ponudbe v okolici"}
+                                </Text>
+
+                                {!loadingOffers && !offersError && (
+                                    <Text style={styles.secondaryText}>
+                                        Najdenih ponudb: {offers.length}
+                                    </Text>
+                                )}
+                            </View>
+
+                            {selectedLocation && (
+                                <SecondaryButton
+                                    title="Vse ponudbe"
+                                    size="compact"
+                                    onPress={clearSelection}
                                 />
                             )}
                         </View>
 
-                        {selectedLocation && (
-                            isWide ? (
-                                <View style={styles.wideLocationPanel}>
-                                    {locationCard}
-                                </View>
-                            ) : (
-                                <View style={styles.sheetOverlay}>
-                                    <BottomSheet
-                                        position={sheetPosition}
-                                        heights={sheetHeights}
-                                        onPositionChange={setSheetPosition}
-                                    >
-                                        {locationCard}
-                                    </BottomSheet>
-                                </View>
+                        {loadingOffers
+                            ? <LoadingState message="Nalagam ponudbe..." />
+                            : offersError
+                            ? (
+                                <EmptyState
+                                    title="Napaka pri nalaganju"
+                                    description="Ponudb ni bilo mogoče pridobiti."
+                                    actionLabel="Poskusi ponovno"
+                                    onAction={refresh}
+                                />
                             )
-                        )}
-                    </View>
-                    <MapLegend />
-                    {locationsError ? (
-                        <EmptyState
-                            title="Napaka pri nalaganju"
-                            description="Poslovalnic ni bilo mogoče pridobiti."
-                            actionLabel="Poskusi ponovno"
-                            onAction={refresh}
-                        />
-                    ) : !loadingLocations &&
-                        locations.length === 0 ? (
-                        <EmptyState
-                            title="Ni ponudb na tem območju"
-                            description="Spremeni filtre, območje ali iskalni radij."
-                        />
-                    ) : null}
-                </>
-            ) : (
-                <View style={styles.list}>
-                    <View style={styles.listHeader}>
-                        <View style={styles.listHeading}>
-                            <Text style={styles.sectionTitle}>
-                                {selectedLocation?.businessName ??
-                                    'Ponudbe v okolici'}
-                            </Text>
-
-                            {!loadingOffers && !offersError && (
-                                <Text style={styles.secondaryText}>
-                                    Najdenih ponudb: {offers.length}
-                                </Text>
+                            : offers.length === 0
+                            ? (
+                                <EmptyState
+                                    title="Ni ponudb"
+                                    description="Poskusi spremeniti filtre ali območje."
+                                />
+                            )
+                            : (
+                                offers.map((offer) => (
+                                    <MapOfferRow
+                                        key={offer.id}
+                                        offer={offer}
+                                        showBusinessName={!selectedLocation}
+                                        onPress={() => setSelectedOffer(offer)}
+                                    />
+                                ))
                             )}
-                        </View>
-
-                        {selectedLocation && (
-                            <SecondaryButton
-                                title="Vse ponudbe"
-                                size="compact"
-                                onPress={clearSelection}
-                            />
-                        )}
                     </View>
-
-                    {loadingOffers ? (
-                        <LoadingState message="Nalagam ponudbe..." />
-                    ) : offersError ? (
-                        <EmptyState
-                            title="Napaka pri nalaganju"
-                            description="Ponudb ni bilo mogoče pridobiti."
-                            actionLabel="Poskusi ponovno"
-                            onAction={refresh}
-                        />
-                    ) : offers.length === 0 ? (
-                        <EmptyState
-                            title="Ni ponudb"
-                            description="Poskusi spremeniti filtre ali območje."
-                        />
-                    ) : (
-                        offers.map(offer => (
-                            <MapOfferRow
-                                key={offer.id}
-                                offer={offer}
-                                showBusinessName={!selectedLocation}
-                                onPress={() => setSelectedOffer(offer)}
-                            />
-                        ))
-                    )}
-                </View>
-            )}
+                )}
         </View>
     );
 
@@ -632,9 +632,9 @@ const styles = StyleSheet.create({
     },
 
     content: {
-        width: '100%',
+        width: "100%",
         maxWidth: 1200,
-        alignSelf: 'center',
+        alignSelf: "center",
         padding: spacing.lg,
         paddingBottom: spacing.xxl,
         gap: spacing.md,
@@ -650,14 +650,14 @@ const styles = StyleSheet.create({
     },
 
     wideMapLayout: {
-        flexDirection: 'row',
-        alignItems: 'flex-start',
+        flexDirection: "row",
+        alignItems: "flex-start",
     },
 
     mapContainer: {
         flexGrow: 1,
         minWidth: 0,
-        overflow: 'hidden',
+        overflow: "hidden",
         borderRadius: radius.lg,
         borderWidth: 1,
         borderColor: colors.border,
@@ -689,9 +689,9 @@ const styles = StyleSheet.create({
     },
 
     listHeader: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
         gap: spacing.sm,
     },
 
@@ -712,9 +712,9 @@ const styles = StyleSheet.create({
     },
 
     messageCard: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        alignItems: 'center',
+        flexDirection: "row",
+        flexWrap: "wrap",
+        alignItems: "center",
         gap: spacing.sm,
         padding: spacing.md,
         borderRadius: radius.md,
@@ -734,7 +734,7 @@ const styles = StyleSheet.create({
         color: colors.error,
     },
     sheetOverlay: {
-        position: 'absolute',
+        position: "absolute",
         left: 0,
         right: 0,
         bottom: 0,

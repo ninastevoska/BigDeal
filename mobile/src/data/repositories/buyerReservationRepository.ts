@@ -1,6 +1,7 @@
-
 import { supabase } from '@/data/supabase/client';
 import type { Database } from '@/data/supabase/database.types';
+
+import { getSignedOfferImageUrls } from './offerImageRepository';
 
 export type BuyerReservationStatus =
   Database['public']['Enums']['reservation_status'];
@@ -25,6 +26,33 @@ export type BuyerReservation = {
   expiresAt: string;
 };
 
+// Podatki za pregled lastnih rezervacij brez prevzemnega žetona.
+export type MyReservation = Omit<BuyerReservation, 'qrToken'> & {
+  offerId: string;
+  offerTitle: string;
+  imageUrl: string | null;
+
+  businessId: string;
+  businessName: string;
+
+  locationId: string;
+  locationName: string;
+  streetAddress: string;
+  city: string;
+  latitude: number | null;
+  longitude: number | null;
+
+  originalUnitPrice: number;
+  savings: number;
+  currency: string;
+
+  canCancel: boolean;
+  createdAt: string;
+  cancelledAt: string | null;
+  cancellationReason: string | null;
+  completedAt: string | null;
+};
+
 export type ReservationQr = {
   reservationCode: string;
   qrToken: string;
@@ -33,6 +61,9 @@ export type ReservationQr = {
 
 type ReservationRow =
   Database['public']['Functions']['create_reservation']['Returns'][number];
+
+type MyReservationRow =
+  Database['public']['Functions']['get_my_reservations']['Returns'][number];
 
 function mapReservation(row: ReservationRow): BuyerReservation {
   return {
@@ -46,6 +77,51 @@ function mapReservation(row: ReservationRow): BuyerReservation {
     pickupStartsAt: row.pickup_starts_at,
     pickupEndsAt: row.pickup_ends_at,
     expiresAt: row.expires_at,
+  };
+}
+
+// Pretvorba podatkov lastne rezervacije v obliko za uporabniški vmesnik.
+function mapMyReservation(
+  row: MyReservationRow,
+  imageUrls: Map<string, string>
+): MyReservation {
+  return {
+    id: row.reservation_id,
+    reservationCode: row.reservation_code,
+    status: row.status,
+
+    offerId: row.offer_id,
+    offerTitle: row.offer_title,
+    imageUrl: row.offer_image_path
+      ? imageUrls.get(row.offer_image_path) ?? null
+      : null,
+
+    businessId: row.business_id,
+    businessName: row.business_name,
+
+    locationId: row.location_id,
+    locationName: row.location_name,
+    streetAddress: row.street_address,
+    city: row.city,
+    latitude: row.latitude ?? null,
+    longitude: row.longitude ?? null,
+
+    quantity: row.quantity,
+    unitPrice: row.unit_price,
+    originalUnitPrice: row.original_unit_price,
+    totalPrice: row.total_price,
+    savings: row.savings,
+    currency: row.currency,
+
+    pickupStartsAt: row.pickup_starts_at,
+    pickupEndsAt: row.pickup_ends_at,
+    expiresAt: row.expires_at,
+
+    canCancel: row.can_cancel,
+    createdAt: row.created_at,
+    cancelledAt: row.cancelled_at ?? null,
+    cancellationReason: row.cancellation_reason ?? null,
+    completedAt: row.completed_at ?? null,
   };
 }
 
@@ -103,6 +179,9 @@ export function getReservationErrorMessage(error: unknown): string {
     case 'RESERVATION_EXPIRED':
       return 'Rezervacija je potekla.';
 
+    case 'CANCELLATION_WINDOW_CLOSED':
+      return 'Rezervacije po začetku termina prevzema ni več mogoče preklicati.';
+
     default:
       return 'Pri obdelavi rezervacije je prišlo do napake. Poskusi znova.';
   }
@@ -134,6 +213,30 @@ export const buyerReservationRepository = {
     return mapReservation(reservation);
   },
 
+  // Pridobi aktivne in pretekle rezervacije prijavljenega uporabnika.
+  async getMyReservations(): Promise<MyReservation[]> {
+    const { data, error } = await supabase.rpc(
+      'get_my_reservations'
+    );
+
+    if (error) throw error;
+
+    const reservations = data ?? [];
+
+    // Fotografije pridobimo skupaj, da zmanjšamo število zahtev.
+    const imagePaths = reservations
+      .map(reservation => reservation.offer_image_path)
+      .filter((path): path is string => Boolean(path));
+
+    // Napaka pri fotografijah ne prepreči prikaza rezervacij.
+    const imageUrls = await getSignedOfferImageUrls(imagePaths)
+      .catch(() => new Map<string, string>());
+
+    return reservations.map(reservation =>
+      mapMyReservation(reservation, imageUrls)
+    );
+  },
+
   // Ob ponovnem odprtju rezervacije pridobimo nov prevzemni žeton.
   async getQr(reservationId: string): Promise<ReservationQr> {
     const { data, error } = await supabase.rpc(
@@ -156,6 +259,18 @@ export const buyerReservationRepository = {
       qrToken: reservation.qr_token,
       expiresAt: reservation.expires_at,
     };
+  },
+
+  // Preklic in sprostitev zaloge transakcijsko izvede zaledni sistem.
+  async cancelReservation(reservationId: string): Promise<void> {
+    const { error } = await supabase.rpc(
+      'cancel_reservation',
+      {
+        p_reservation_id: reservationId,
+      }
+    );
+
+    if (error) throw error;
   },
 
   // Pri omejitvi na kupca upoštevamo potrjene in prevzete rezervacije.

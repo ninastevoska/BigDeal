@@ -144,7 +144,6 @@ describe('useTheme in useColorScheme', () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { useTheme } = require('@/hooks/use-theme');
     mockColorScheme = 'dark';
-
     const { result } = await renderHook(() => useTheme());
 
     expect(result.current.background).toBe('#000000');
@@ -238,16 +237,20 @@ describe('Zavihki aplikacije', () => {
     expect(mockRouter.push).toHaveBeenCalledWith('/provider');
   });
 
-  it.each([
-    ['reservations', 'Rezervacije'],
-  ])('zavihek %s zaenkrat prikaže zaslon v pripravi', async (route, title) => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const Tab = require(`@/app/(tabs)/${route}`).default;
-    await render(<Tab />);
+  it('zavihek reservations odpre zaslon lastnih rezervacij', async () => {
+    jest.doMock('@/features/reservations/screens/ReservationsTab/ReservationsTabScreen', () => ({
+      __esModule: true,
+      default: () => <Text>Moje rezervacije</Text>,
+    }));
 
-    expect(screen.getByText(title)).toBeOnTheScreen();
-    expect(screen.getByText('Zaslon je v pripravi. Funkcionalnost bo dodala ekipa.')).toBeOnTheScreen();
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const ReservationsTab = require('@/app/(tabs)/reservations').default;
+
+    await render(<ReservationsTab />);
+
+    expect(screen.getByText('Moje rezervacije')).toBeOnTheScreen();
   });
+
   it('zavihek profile odpre prijavo oziroma profil', async () => {
     jest.doMock('@/features/profile/screens/ProfileTab/ProfileTabScreen', () => ({
       __esModule: true,
