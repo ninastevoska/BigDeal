@@ -37,6 +37,9 @@ Prototip uporablja demonstracijske podatke in predstavlja osnovo za nadaljnji ra
 - Izbira in zamenjava aktivnega podjetja.
 - Poslovni začetni zaslon s prikazom dejanj glede na uporabniška pooblastila.
 - Pregled števila današnjih prevzemov.
+- Skeniranje QR-kod kupcev s kamero in možnost ročnega vnosa prevzemne kode.
+- Preverjanje veljavnosti rezervacije in prikaz podatkov o prevzemu.
+- Potrditev osebnega prevzema s preprečevanjem večkratne potrditve iste rezervacije.
 
 ### Uporabniški vmesnik
 
@@ -52,8 +55,8 @@ in poslovno logiko.
 
 V nadaljnjih fazah so predvideni objavljanje in urejanje
 ponudb, upravljanje rezervacij na strani ponudnika,
-skeniranje QR-kod ob prevzemu, obvestila ter namenski
-zasloni za upravljanje podjetja, ekipe in statistike.
+obvestila ter namenski zasloni za upravljanje podjetja,
+ekipe in statistike.
 
 ## Tehnologije
 
@@ -68,7 +71,7 @@ zasloni za upravljanje podjetja, ekipe in statistike.
 - **Zemljevidi:** React Native Maps, Leaflet, OpenStreetMap.
 - **Geolokacija:** Expo Location.
 - **Ikone in grafični prikazi:** Lucide React Native, React Native SVG.
-- **QR-kode:** react-native-qrcode-svg.
+- **QR-kode:** react-native-qrcode-svg, Expo Camera.
 - **Avtomatizirano testiranje:** Jest, React Native Testing Library, pgTAP.
 - **CI:** GitHub Actions.
 - **Razvojno okolje:** Node.js, npm, Docker, Supabase CLI.
