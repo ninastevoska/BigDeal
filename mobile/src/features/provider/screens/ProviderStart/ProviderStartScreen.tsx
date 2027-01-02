@@ -23,6 +23,7 @@ import PickupScreen from "../Pickup/PickupScreen";
 import PickupsOverviewScreen from "../PickupsOverview/PickupsOverviewScreen";
 import RegisterBusinessScreen from "../RegisterBusiness/RegisterBusinessScreen";
 import TeamManagementScreen from "../TeamManagement/TeamManagementScreen";
+import PublishOfferScreen from "../PublishOffer/PublishOfferScreen";
 
 import type { ProviderActionKey } from "../../providerActions";
 
@@ -288,6 +289,20 @@ export default function ProviderStartScreen({
       );
     }
 
+    // Izbira vrste ponudbe pred prikazom obrazca.
+    if (
+      activeAction === "publishOffer" &&
+      selectedBusiness.permissions.canManageOffers
+    ) {
+      return (
+        <PublishOfferScreen
+          key={selectedBusiness.id}
+          businessName={selectedBusiness.name}
+          businessId={selectedBusiness.id}
+          onBack={() => setActiveAction(null)}
+        />
+      );
+    }
     // Pregled današnjih in prihodnjih prevzemov.
     if (
       activeAction === "todayPickups" &&
@@ -358,6 +373,14 @@ export default function ProviderStartScreen({
           if (
             action === "team" &&
             selectedBusiness.permissions.canManageTeam
+          ) {
+            setActiveAction(action);
+            return true;
+          }
+
+          if (
+            action === "publishOffer" &&
+            selectedBusiness.permissions.canManageOffers
           ) {
             setActiveAction(action);
             return true;
