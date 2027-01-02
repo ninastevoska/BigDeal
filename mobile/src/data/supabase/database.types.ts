@@ -592,6 +592,30 @@ isOneToOne: false
 "admin_archive_offer":
 { Args: { "p_offer_id": string,"p_reason": string }; Returns: undefined
                            },
+"admin_get_businesses":
+{ Args: { "p_status"?: Database["public"]["Enums"]["business_verification_status"] }; Returns: {
+              "business_id": string,
+"city": string | null,
+"created_at": string,
+"email": string,
+"is_active": boolean,
+"legal_name": string,
+"location_name": string | null,
+"name": string,
+"owner_email": string | null,
+"owner_first_name": string | null,
+"owner_last_name": string | null,
+"phone": string | null,
+"postal_code": string | null,
+"registration_number": string,
+"rejection_reason": string | null,
+"street_address": string | null,
+"tax_number": string,
+"verification_status": Database["public"]["Enums"]["business_verification_status"],
+"verified_at": string | null,
+"website_url": string | null
+            }[]
+                           },
 "admin_reject_business":
 { Args: { "p_business_id": string,"p_reason": string }; Returns: undefined
                            },
@@ -725,6 +749,12 @@ isOneToOne: false
                            },
 "make_point":
 { Args: { "p_latitude": number,"p_longitude": number }; Returns: unknown
+                           },
+"mark_all_notifications_read":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"mark_notification_read":
+{ Args: { "p_notification_id": string }; Returns: boolean
                            },
 "notify_business_members":
 { Args: { "p_body": string,"p_business_id": string,"p_offer_id"?: string,"p_permission": string,"p_reservation_id"?: string,"p_title": string,"p_type": Database["public"]['Enums']["notification_type"] }; Returns: undefined

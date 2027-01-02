@@ -95,12 +95,31 @@ BigDeal omogoča predogled poti, navigacijo v realnem času pa prepusti zunanji 
 
 #### Ponudnikov način
 
-Ponudnikov način je dostopen prek gumba Ponudnik
-v glavi kupčevega uporabniškega vmesnika.
+Prijava je skupna za vso aplikacijo. V glavi kupčevega
+vmesnika gost vidi gumb »Prijavi se«, prijavljen uporabnik
+pa svoje začetnice. Oboje odpre zavihek Profil.
 
-Neprijavljenemu uporabniku se prikaže prijavni obrazec.
-Če uporabnik sodeluje v več podjetjih, mora izbrati
-aktivno podjetje.
+Vsak račun je najprej kupec. Ponudnik postane, ko v profilu
+pod »Moja podjetja« registrira podjetje (»+ Dodaj podjetje«)
+ali sprejme povabilo v ekipo. Pod »Moja podjetja« so vsa
+podjetja uporabnika z vlogo (Lastnik ali Zaposleni); klik
+odpre ponudnikov način za izbrano podjetje.
+
+Profil je meni z vrsticami: Osebni podatki, Shranjene
+ponudbe, Moje rezervacije, Nastavitve računa (e-pošta,
+geslo, zasebnost), Obvestila in Poslovna povabila, nato
+Moja podjetja in Odjava.
+
+Izbrano podjetje si aplikacija zapomni (po uporabniku), zato
+ob naslednjem vstopu takoj odpre njegov začetni zaslon. Podjetje
+uporabnik spremeni z »Zamenjaj podjetje«. Na izbiri podjetja je
+tudi gumb »Ustvari novo podjetje«. Po ustvarjanju podjetja se
+odpre izbira podjetja.
+
+Ob registraciji lahko uporabnik izbere »Želim postati ponudnik«.
+Po potrditvi računa se mu odpre ustvarjanje podjetja; korak lahko
+preskoči in podjetje doda pozneje v profilu. Ponudnik postane šele,
+ko podjetje ustvari.
 
 Poslovni začetni zaslon prikazuje:
 
@@ -243,6 +262,36 @@ podrobnosti in pripadajočo ponudbo, če je še dostopna.
 Po uspešni rezervaciji lahko uporabnik neposredno odpre
 zavihek Rezervacije.
 
+### 3.4 Center obvestil
+
+**Profil → Obvestila → Podrobnosti povezane vsebine**
+
+Vsi prijavljeni uporabniki imajo dostop do skupnega centra
+obvestil prek osebnega profila.
+
+Center obvestil omogoča:
+
+- Kronološki pregled obvestil od najnovejšega do najstarejšega.
+- Vizualno razlikovanje prebranih in neprebranih obvestil.
+- Označevanje posameznega obvestila kot prebranega.
+- Označevanje vseh obvestil kot prebranih.
+- Ročno osveževanje in postopno nalaganje starejših obvestil.
+
+Število neprebranih obvestil je prikazano v osebnem profilu
+in ob ikoni zavihka Profil v spodnji navigaciji.
+Če uporabnik nima neprebranih obvestil, števec ni prikazan.
+
+Ob kliku na obvestilo se obvestilo označi kot prebrano.
+Pri poslovnih povabilih in kupčevih rezervacijah se odpre
+ustrezen zaslon s podrobnostmi. Za druge vrste obvestil
+se prikažejo podrobnosti samega obvestila.
+
+Nova obvestila in spremembe njihovega stanja se prek
+Supabase Realtime prikažejo brez ročnega osveževanja.
+
+Potisna obvestila in neposreden dostop do centra obvestil
+iz ponudnikovega načina še niso implementirani.
+
 ## 4. Prehod v ponudnikov način
 
 Možnost je dostopna v **Profilu** kupčevega načina, ne v glavnem seznamu ponudb.
@@ -338,8 +387,9 @@ Profilne fotografije ostanejo v zasebni shrambi. Dostop je omejen
 glede na aktivno članstvo, veljavna povabila in uporabnikovo
 nastavitev zasebnosti.
 
-Splošni sistem obvestil in potisna obvestila bodo predmet
-ločene razvojne naloge.
+Prejeta poslovna povabila so vključena v skupni center
+obvestil in omogočajo neposreden dostop do podrobnosti
+posameznega povabila.
 
 ## 6. Pravila uporabniškega vmesnika
 
@@ -390,3 +440,16 @@ Ob implementaciji je treba določiti tudi poti za ustvarjanje profila podjetja, 
 - [Arhitektura sistema](03-arhitektura.md)
 - [Podatkovni model](04-podatkovni-model.md)
 - [Pravila razvoja](05-pravila-razvoja.md)
+
+### Prevzemi
+
+Gumb »Prevzemi« na ponudnikovem začetnem zaslonu odpre pregled
+prevzemov in rezervacij:
+
+- **Danes** (zgoraj): zavihki »Čaka«, »Prevzeto« in »Ostalo«
+  (preklicane in neprevzete rezervacije).
+- **Prihodnji prevzemi** (spodaj, ločen razdelek): rezervacije po
+  dnevih (»Jutri«, »Petek, 8. 1.« …), preklicane samo preštete.
+- Gumb »Skeniraj QR-kodo« za člane s pravico do potrjevanja prevzemov.
+
+Akcijske ponudbe nimajo rezervacij, zato se v pregledu ne pojavijo.

@@ -312,19 +312,79 @@ await supabase.from('user_interests').delete().eq('category_id', categoryId);
 
 ### 3.8 Obvestila
 
-```typescript
-const { data } = await supabase
-  .from('notifications')
-  .select('*')
-  .order('created_at', { ascending: false });
+Skupni sistem obvestil uporablja tabelo `notifications`
+in je dostopen vsem prijavljenim uporabnikom,
+ne glede na njihovo poslovno vlogo.
 
-// Označi kot prebrano
-await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', id);
+Mobilna aplikacija dostopa do obvestil prek repositoryja
+`mobile/src/data/repositories/notificationRepository.ts`.
+
+#### Branje obvestil
+
+| Metoda repositoryja | Namen |
+|---|---|
+| `getNotifications(userId, cursor)` | Pridobivanje obvestil s paginacijo. |
+| `getUnreadCount(userId)` | Pridobivanje števila neprebranih obvestil. |
+| `markAsRead(notificationId)` | Označevanje posameznega obvestila. |
+| `markAllAsRead()` | Označevanje vseh lastnih obvestil. |
+| `subscribe(userId, onChange)` | Spremljanje sprememb prek Realtime. |
+
+Obvestila se razvrščajo padajoče po `created_at` in `id`.
+Posamezna stran vsebuje največ 25 obvestil, naslednja stran
+pa se pridobi s kazalcem zadnjega prikazanega obvestila.
+
+Neprebrana obvestila imajo vrednost `read_at = NULL`.
+
+#### RPC funkcije
+
+| Funkcija | Namen | Rezultat |
+|---|---|---|
+| `mark_notification_read(p_notification_id)` | Označi lastno obvestilo kot prebrano. | `boolean` |
+| `mark_all_notifications_read()` | Označi vsa lastna neprebrana obvestila. | `integer` |
+
+Primer uporabe:
+
+```typescript
+await supabase.rpc('mark_notification_read', {
+  p_notification_id: notificationId,
+});
+
+await supabase.rpc('mark_all_notifications_read');
 ```
 
-Obvestila nastanejo samodejno ob rezervaciji, preklicu, prevzemu, poteku rezervacije, potrditvi podjetja in spremembi pooblastil.
+#### Sprotno obveščanje
 
----
+Tabela `notifications` je vključena v publikacijo
+`supabase_realtime`.
+
+Aplikacija spremlja dogodke `INSERT` in `UPDATE`,
+filtrirane po identifikatorju prijavljenega uporabnika.
+
+Za upravljanje števca in naročnine skrbi skupni
+`NotificationProvider`. Zaporedni dogodki se združujejo,
+da se zmanjša število zahtev do podatkovne baze.
+
+Ob menjavi uporabnika ali odstranitvi komponente se
+obstoječa naročnina odstrani.
+
+#### Navigacija
+
+Obvestilo lahko vsebuje povezane identifikatorje:
+
+- `reservation_id`: povezana rezervacija.
+- `offer_id`: povezana ponudba.
+- `business_id`: povezano podjetje.
+- `metadata.invitation_id`: povezano poslovno povabilo.
+
+Uporabniški vmesnik trenutno podpira neposredno odpiranje
+kupčevih rezervacij in prejetih poslovnih povabil.
+
+#### Varnost
+
+- Dostop do obvestil zahteva prijavo.
+- RLS politike omejujejo dostop na lastna obvestila.
+- Obe RPC funkciji preverjata pripadnost obvestil uporabniku.
+- Obvestila nastajajo v okviru zaledne poslovne logike.
 
 ## 4. Ponudnik
 
@@ -345,6 +405,23 @@ Prazen rezultat → v profilu prikažemo »Postani ponudnik«. Pooblastila upora
 | `p_description`, `p_phone`, `p_website_url`, `p_location_phone` | ne |
 
 Vrne `business_id`. Podjetje ima status `PENDING`, uporabnik postane `OWNER`. Do potrditve administratorja lahko pripravlja ponudbe, objaviti pa jih ne more. Napake: `BUSINESS_ALREADY_REGISTERED`, `INVALID_COORDINATES`, `VALIDATION_ERROR`.
+
+V aplikaciji: zavihek **Profil** → »Moja podjetja« → »+ Dodaj podjetje« (`RegisterBusinessScreen`, `businessRegistrationRepository`). Koordinate poslovalnice izpolni gumb »Uporabi mojo trenutno lokacijo« ali pa jih uporabnik vnese ročno.
+
+Zaslon **Prevzemi** v ponudnikovem delu uporablja `get_business_reservations(p_business_id, p_from = začetek današnjega dne)` in rezervacije razdeli na današnje in prihodnje (`providerReservationsRepository`, `groupPickups`).
+
+### 4.2a Administracija – potrjevanje podjetij
+
+Administrator (uporabnik v `platform_admins`, lokalno `admin@bigdeal.test`) ima v profilu vrstico **Administracija**.
+
+| Funkcija | Namen |
+|---|---|
+| `is_platform_admin()` | ali je prijavljeni uporabnik admin (za prikaz vrstice) |
+| `admin_get_businesses(p_status?)` | podjetja po stanju (`PENDING`, `VERIFIED`, `REJECTED`) z uradnimi podatki, prvo poslovalnico in lastnikom; čakajoča najprej |
+| `admin_verify_business(p_business_id)` | potrdi podjetje; lastnik dobi obvestilo |
+| `admin_reject_business(p_business_id, p_reason)` | zavrne z obveznim razlogom; lastnik dobi obvestilo |
+
+Napake: `FORBIDDEN` (ni admin), `REASON_REQUIRED`, `BUSINESS_NOT_FOUND`.
 
 ### 4.3 Urejanje podjetja in poslovalnice (samo lastnik)
 
@@ -506,7 +583,8 @@ Administratorja dodamo ročno v tabelo `platform_admins`.
 | Podrobnosti ponudbe | `from('offers').select(...)` |
 | Rezervacija → QR-koda | `create_reservation` |
 | Moje rezervacije | `get_my_reservations`, `get_reservation_qr`, `cancel_reservation` |
-| Profil, priljubljeni, obvestila | `profiles`, `favorite_businesses`, `get_saved_offers`, `notifications` |
+| Profil in priljubljeni | `profiles`, `favorite_businesses`, `get_saved_offers` |
+| Center obvestil | `notifications`, `mark_notification_read`, `mark_all_notifications_read`, Supabase Realtime |
 | Postani ponudnik | `register_business` |
 | Ponudnik – Pregled | `get_my_businesses`, `get_business_statistics` |
 | Ponudnik – Ponudbe | `from('offers')`, `create_offer`, `update_offer`, `set_offer_status`, `set_offer_inventory`, `add_pickup_slot` |
@@ -567,7 +645,8 @@ Administratorja dodamo ročno v tabelo `platform_admins`.
 | `20261213120200_create_offer_reservation_and_pickup_functions.sql` | Ponudbe, zaloga, termini, rezervacije, prevzemi, statistika, shranjene ponudbe, Storage |
 | `20261227201016_get_offer_route_destination.sql` | Pridobivanje koordinat poslovalnice javno dostopne ponudbe |
 | `20261229120000_add_profile_birth_date_and_auth_metadata.sql` | Datum rojstva, preverjanje profila, ime in priimek ob prijavi z Googlom |
-
+| `20270101220000_create_admin_business_review.sql` | Seznam podjetij za administracijo (`admin_get_businesses`) |
+| `20270101153747_enable_in_app_notifications.sql` | Označevanje prebranih obvestil prek RPC funkcij in vključitev obvestil v Supabase Realtime |
 ## 10. Povezana dokumentacija
 
 - [Arhitektura sistema](03-arhitektura.md)

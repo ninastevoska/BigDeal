@@ -50,6 +50,17 @@ Prototip uporablja demonstracijske podatke in predstavlja osnovo za nadaljnji ra
 - Odvzem poslovnega dostopa zaposlenim.
 - Nadzor delegiranja pooblastil na uporabniškem vmesniku in zalednem sistemu.
 
+### Sistem obvestil
+
+- Skupni center obvestil za prijavljene uporabnike.
+- Pregled prebranih in neprebranih obvestil.
+- Označevanje posameznih ali vseh obvestil kot prebranih.
+- Števec neprebranih obvestil v profilu in spodnji navigaciji.
+- Samodejno osveževanje obvestil prek Supabase Realtime.
+- Neposredno odpiranje poslovnih povabil in kupčevih rezervacij.
+- Postopno nalaganje starejših obvestil.
+- Nadzor dostopa do obvestil na zalednem sistemu.
+
 ### Uporabniški vmesnik
 
 Aplikacija uporablja enoten sistem barv, tipografije,
@@ -64,8 +75,8 @@ in poslovno logiko.
 
 V nadaljnjih fazah so predvideni objavljanje in urejanje
 ponudb, upravljanje rezervacij na strani ponudnika,
-obvestila ter namenski zasloni za upravljanje podjetja,
-ekipe in statistike.
+potisna in e-poštna obvestila ter namenski zasloni
+za upravljanje podjetja in poslovne statistike.
 
 ## Tehnologije
 
@@ -85,6 +96,7 @@ ekipe in statistike.
 - **CI:** GitHub Actions.
 - **Razvojno okolje:** Node.js, npm, Docker, Supabase CLI.
 - **Izračun poti:** OpenRouteService, Supabase Edge Functions.
+- **Sprotno obveščanje:** Supabase Realtime.
 
 ## Struktura projekta
 

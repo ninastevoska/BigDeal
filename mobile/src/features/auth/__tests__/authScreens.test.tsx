@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { render, renderHook, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, renderHook, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { act } from 'react';
 
 import { authRepository } from '@/data/repositories/authRepository';
@@ -156,8 +156,20 @@ describe('Registracija', () => {
       password: 'Geslo123',
       firstName: 'Nina',
       lastName: 'Kranjc',
+      wantsBusiness: false,
     });
     expect(await screen.findByText('Potrdi e-poštni naslov')).toBeOnTheScreen();
+  });
+
+  it('izbira »Želim postati ponudnik« se pošlje ob registraciji', async () => {
+    repo.signUp.mockResolvedValue({ needsConfirmation: true });
+    const user = await openSignUp();
+
+    await fillSignUp(user);
+    await fireEvent(screen.getByLabelText('Želim postati ponudnik'), 'valueChange', true);
+    await user.press(screen.getByRole('button', { name: 'Ustvari račun' }));
+
+    expect(repo.signUp).toHaveBeenCalledWith(expect.objectContaining({ wantsBusiness: true }));
   });
 
   it('brez potrditve ostane na obrazcu, prijavo prevzame profil', async () => {

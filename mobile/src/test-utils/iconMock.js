@@ -1,5 +1,5 @@
 const iconNames = [
-  'ArrowLeft', 'ArrowRight', 'Armchair',
+  'ArrowLeft', 'ArrowRight', 'Armchair', 'Bell',
   'Building2', 'CalendarDays', 'ChartNoAxesColumn',
   'Check', 'ChevronDown', 'ChevronLeft', 'ChevronRight',
   'CircleAlert', 'CircleCheck', 'ClipboardList',
